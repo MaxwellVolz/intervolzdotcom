@@ -6,6 +6,7 @@ import {
   fallbackTitle,
   spineColors,
   spineGeometry,
+  spineTitle,
   sortEntries,
   parseBookshelf,
   toBooks,
@@ -23,27 +24,65 @@ describe('fallbackTitle', () => {
   });
 });
 
+function luminance(hex: string) {
+  const [r, g, b] = [1, 3, 5].map((i) => {
+    const c = parseInt(hex.slice(i, i + 2), 16) / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+function contrast(a: string, b: string) {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+}
+
+describe('spineTitle', () => {
+  it('drops the subtitle of a long title', () => {
+    assert.equal(
+      spineTitle('tmux + Claude Code: Sessions, send-keys, and the Ceiling'),
+      'tmux + Claude Code'
+    );
+  });
+  it('drops a trailing parenthetical from a long title', () => {
+    assert.equal(
+      spineTitle('GLM 5.2 and the coming AI margin collapse (part 1)'),
+      'GLM 5.2 and the coming AI margin collapse'
+    );
+  });
+  it('straightens curly apostrophes', () => {
+    assert.equal(spineTitle('Don’t'), "Don't");
+  });
+  it('leaves a short title alone, colon and all', () => {
+    assert.equal(spineTitle('Rust: a primer'), 'Rust: a primer');
+  });
+  it('keeps the whole title when the head says too little', () => {
+    const t = 'Scene: a handbook of camera angles, shots and technique';
+    assert.equal(spineTitle(t), t);
+  });
+});
+
 describe('spineColors', () => {
-  it('maps a known category to its family fill and band', () => {
-    assert.deepEqual(spineColors('ai'), { fill: '#2a2742', band: '#3a365a' });
+  it('picks one of the bindings of the category family', () => {
+    const { accent, ...cover } = spineColors('ai', 'https://a.example');
+    assert.equal(accent, PALETTE.violet.accent);
+    assert.ok(PALETTE.violet.covers.some((c) => c.fill === cover.fill));
   });
-  it('falls back to zinc for an unknown category', () => {
-    assert.deepEqual(spineColors('no-such-tag'), {
-      fill: '#27272a',
-      band: '#3f3f46',
-    });
+  it('uses every binding across many urls', () => {
+    const seen = new Set<string>();
+    for (let i = 0; i < 100; i++)
+      seen.add(spineColors('ai', `https://site${i}.example/`).fill);
+    assert.equal(seen.size, PALETTE.violet.covers.length);
   });
-  it('falls back to zinc for a prototype property name', () => {
-    assert.deepEqual(spineColors('constructor'), {
-      fill: '#27272a',
-      band: '#3f3f46',
-    });
+  it('falls back to zinc for unknown, missing and prototype names', () => {
+    for (const c of ['no-such-tag', 'constructor', undefined])
+      assert.equal(spineColors(c).accent, PALETTE.zinc.accent);
   });
-  it('falls back to zinc for no category', () => {
-    assert.deepEqual(spineColors(undefined), {
-      fill: '#27272a',
-      band: '#3f3f46',
-    });
+  it('keeps every ink readable on its cloth and its band', () => {
+    for (const [name, { covers }] of Object.entries(PALETTE))
+      for (const c of covers) {
+        assert.ok(contrast(c.ink, c.fill) >= 4.5, `${name} ${c.fill}`);
+        assert.ok(contrast(c.ink, c.band) >= 4.5, `${name} ${c.band}`);
+      }
   });
   it('maps every category to a palette family', () => {
     for (const fam of Object.values(CATEGORY_FAMILY)) {
@@ -54,29 +93,29 @@ describe('spineColors', () => {
 
 describe('spineGeometry', () => {
   it('sets a short title in one line on a narrow spine', () => {
-    const g = spineGeometry('https://a.example', 'x'.repeat(17));
+    const g = spineGeometry('https://a.example', 'x'.repeat(14));
     assert.equal(g.lines, 1);
-    assert.ok(g.width >= 26 && g.width <= 34, `width ${g.width}`);
-    assert.ok([0, 1, 2].includes(g.heightVariant));
+    assert.ok(g.width >= 30 && g.width <= 38, `width ${g.width}`);
+    assert.ok([0, 1, 2, 3, 4].includes(g.heightVariant));
   });
   it('wraps a middling title to two lines on a wider spine', () => {
-    const g = spineGeometry('https://a.example', 'x'.repeat(18));
+    const g = spineGeometry('https://a.example', 'x'.repeat(15));
     assert.equal(g.lines, 2);
-    assert.ok(g.width >= 42 && g.width <= 50, `width ${g.width}`);
+    assert.ok(g.width >= 46 && g.width <= 54, `width ${g.width}`);
   });
   it('wraps a long title to three lines and never more', () => {
     const g = spineGeometry('https://b.example', 'x'.repeat(140));
     assert.equal(g.lines, 3);
-    assert.ok(g.width >= 58 && g.width <= 66, `width ${g.width}`);
+    assert.ok(g.width >= 62 && g.width <= 70, `width ${g.width}`);
   });
-  it('keeps heightVariant in 0..2 across many urls', () => {
+  it('keeps heightVariant in 0..4 across many urls', () => {
     for (let i = 0; i < 300; i++) {
       const g = spineGeometry(
         `https://site${i}.example/post-${i * 7}`,
         'title'
       );
       assert.ok(
-        [0, 1, 2].includes(g.heightVariant),
+        [0, 1, 2, 3, 4].includes(g.heightVariant),
         `url ${i}: ${g.heightVariant}`
       );
     }
@@ -160,6 +199,6 @@ describe('toBooks', () => {
   it('derives a display title and colours', () => {
     const books = toBooks([{ url: 'https://x.example/p/q', category: 'rust' }]);
     assert.equal(books[0].displayTitle, 'x.example/p');
-    assert.equal(books[0].fill, '#3d3020');
+    assert.equal(books[0].accent, PALETTE.amber.accent);
   });
 });

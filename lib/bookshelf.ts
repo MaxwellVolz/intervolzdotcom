@@ -12,39 +12,93 @@ export type BookshelfEntry = {
   author?: string;
 };
 
-export type Book = BookshelfEntry & {
-  displayTitle: string;
+export type Cover = {
+  /** Cloth colour. */
   fill: string;
+  /** The paired shade for rules, blocks and labels. */
   band: string;
-  heightVariant: 0 | 1 | 2;
-  /** Which spine design the CSS draws: 0 plain, 1 paper label, 2 foil, 3 two-tone. */
-  labelStyle: 0 | 1 | 2 | 3;
-  /** How many lines the title runs down the spine; the CSS clamps to this. */
-  lines: 1 | 2 | 3;
-  width: number;
-  leans: boolean;
+  /** Lettering, at least 4.5:1 on both fill and band. */
+  ink: string;
 };
 
-// Roughly how many 12px monospace glyphs fit down a spine between the caps.
-const CHARS_PER_LINE = 17;
+export type Book = BookshelfEntry &
+  Cover & {
+    displayTitle: string;
+    /** What fits on a spine: long titles lose their subtitle. */
+    spineTitle: string;
+    /** Topic colour, bright enough to read as text on the dark page. */
+    accent: string;
+    heightVariant: 0 | 1 | 2 | 3 | 4;
+    /** Which spine design the CSS draws: 0 plain, 1 label, 2 gilt, 3 two-tone. */
+    labelStyle: 0 | 1 | 2 | 3;
+    /** How many lines the title runs down the spine; the CSS clamps to this. */
+    lines: 1 | 2 | 3;
+    width: number;
+    leans: boolean;
+  };
+
+// Roughly how many glyphs fit down a spine between the head and the author.
+const CHARS_PER_LINE = 14;
 const LINE_WIDTH = 16;
-const SPINE_MIN = 26;
+const SPINE_MIN = 30;
+// Titles longer than this drop their subtitle on the spine.
+const SPINE_TITLE_MAX = 40;
 
-export const HEIGHTS_DESKTOP = [168, 184, 196] as const;
-export const HEIGHTS_PHONE = [140, 152, 160] as const;
+// Three bindings per topic: two deep cloths and one pale one, so a run of books
+// on the same subject still looks like different books. The contrast of every
+// ink is checked in bookshelf.test.ts.
+export const PALETTE: Record<string, { accent: string; covers: Cover[] }> = {
+  emerald: {
+    accent: '#6ee7b7',
+    covers: [
+      { fill: '#1f5a45', band: '#17452f', ink: '#f5ecd3' },
+      { fill: '#3f5f2c', band: '#2e4820', ink: '#f5ecd3' },
+      { fill: '#b7cba6', band: '#cfdcbf', ink: '#1b3527' },
+    ],
+  },
+  cyan: {
+    accent: '#7dd3fc',
+    covers: [
+      { fill: '#1c4f70', band: '#143b55', ink: '#f3ecd9' },
+      { fill: '#1f5f66', band: '#16484e', ink: '#f3ecd9' },
+      { fill: '#a5c6cf', band: '#c3dade', ink: '#12303c' },
+    ],
+  },
+  violet: {
+    accent: '#c4b5fd',
+    covers: [
+      { fill: '#43397f', band: '#312a62', ink: '#f3ebdc' },
+      { fill: '#663f78', band: '#4d2f5c', ink: '#f3ebdc' },
+      { fill: '#c6b9da', band: '#dad1e7', ink: '#2c2150' },
+    ],
+  },
+  amber: {
+    accent: '#fcd34d',
+    covers: [
+      { fill: '#87440f', band: '#66330b', ink: '#faeed2' },
+      { fill: '#69401f', band: '#4e2f16', ink: '#faeed2' },
+      { fill: '#dfae4c', band: '#edca82', ink: '#38210a' },
+    ],
+  },
+  rose: {
+    accent: '#fda4af',
+    covers: [
+      { fill: '#8a2a35', band: '#691f28', ink: '#f8ead6' },
+      { fill: '#6d2446', band: '#521a34', ink: '#f8ead6' },
+      { fill: '#dfa390', band: '#edc3b5', ink: '#451520' },
+    ],
+  },
+  zinc: {
+    accent: '#d4d4d8',
+    covers: [
+      { fill: '#3b4048', band: '#2b2f36', ink: '#f1ece0' },
+      { fill: '#524c45', band: '#3d3833', ink: '#f1ece0' },
+      { fill: '#ddd5c1', band: '#ece6d8', ink: '#2b2722' },
+    ],
+  },
+};
 
-// Muted fills derived from the TAG_COLORS hues at low lightness. Every fill
-// keeps #e4e4e7 text above 4.5:1; the darkest sits near 7:1.
-export const PALETTE = {
-  emerald: { fill: '#1f3d33', band: '#2a5245' },
-  cyan: { fill: '#1b3540', band: '#254a58' },
-  violet: { fill: '#2a2742', band: '#3a365a' },
-  amber: { fill: '#3d3020', band: '#54432d' },
-  rose: { fill: '#3d2430', band: '#543243' },
-  zinc: { fill: '#27272a', band: '#3f3f46' },
-} as const;
-
-type Family = keyof typeof PALETTE;
+type Family = 'emerald' | 'cyan' | 'violet' | 'amber' | 'rose' | 'zinc';
 
 // Same names as TAG_COLORS in pages/index.tsx, collapsed to the nearest of the
 // six families. Add a category here and in the Decap select in
@@ -61,6 +115,7 @@ export const CATEGORY_FAMILY: Record<string, Family> = {
   dataviz: 'cyan',
   docker: 'cyan',
   windows: 'cyan',
+  networking: 'cyan',
   'CI/CD': 'cyan',
   ai: 'violet',
   llm: 'violet',
@@ -72,6 +127,7 @@ export const CATEGORY_FAMILY: Record<string, Family> = {
   rust: 'amber',
   swift: 'amber',
   blender: 'amber',
+  hacking: 'amber',
   art: 'rose',
   rant: 'rose',
   n8n: 'rose',
@@ -102,14 +158,29 @@ export function fallbackTitle(url: string): string {
   }
 }
 
-export function spineColors(category?: string): { fill: string; band: string } {
+// "tmux + Claude Code: Sessions, send-keys, and the Ceiling" is a title page,
+// not a spine. Only cut when what is left still names the thing.
+export function spineTitle(fullTitle: string): string {
+  // Browsers set a curly apostrophe upright in vertical text, with a gap round
+  // it ("Don ’ t"); the straight one rotates with the letters.
+  const title = fullTitle.replace(/[‘’]/g, "'");
+  if (title.length <= SPINE_TITLE_MAX) return title;
+  const head = title.split(/:\s|\s\(/)[0].trim();
+  return head.length >= 12 ? head : title;
+}
+
+export function spineColors(
+  category?: string,
+  url = ''
+): Cover & { accent: string } {
   // hasOwn, not a bare lookup: `constructor` is a category name someone could
   // type, and it must land on zinc rather than on Object.prototype.
   const fam: Family =
     category && Object.hasOwn(CATEGORY_FAMILY, category)
       ? CATEGORY_FAMILY[category]
       : 'zinc';
-  return { ...PALETTE[fam] };
+  const { accent, covers } = PALETTE[fam];
+  return { accent, ...covers[(hashString(url) >>> 12) % covers.length] };
 }
 
 export function spineGeometry(
@@ -121,10 +192,12 @@ export function spineGeometry(
     3,
     Math.max(1, Math.ceil(title.length / CHARS_PER_LINE))
   ) as 1 | 2 | 3;
+  // A three-line title needs the room, so it only gets the taller bindings.
+  const heightVariant = lines === 3 ? 2 + ((hash >>> 3) % 3) : (hash >>> 3) % 5;
   return {
     lines,
     width: SPINE_MIN + (lines - 1) * LINE_WIDTH + (hash % 9),
-    heightVariant: ((hash >>> 3) % 3) as 0 | 1 | 2,
+    heightVariant: heightVariant as Book['heightVariant'],
     labelStyle: ((hash >>> 9) % 4) as 0 | 1 | 2 | 3,
     leans: (hash >>> 6) % 6 === 0,
   };
@@ -144,11 +217,13 @@ export function sortEntries<T extends BookshelfEntry>(items: T[]): T[] {
 export function toBooks(items: BookshelfEntry[]): Book[] {
   return sortEntries(items).map((e, i) => {
     const displayTitle = e.title || fallbackTitle(e.url);
-    const geometry = spineGeometry(e.url, displayTitle);
+    const onSpine = spineTitle(displayTitle);
+    const geometry = spineGeometry(e.url, onSpine);
     return {
       ...e,
       displayTitle,
-      ...spineColors(e.category),
+      spineTitle: onSpine,
+      ...spineColors(e.category, e.url),
       ...geometry,
       // Books lean left onto their neighbour. The first book has none, so a
       // lean there reads as falling off the shelf.
