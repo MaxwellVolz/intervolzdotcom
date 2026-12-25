@@ -318,6 +318,6 @@ months" is.
 - [ ] No hype adjectives
 - [ ] `npx prettier --write content/posts/<slug>.mdx` — format **only your post**.
       Do not run `npm run format`: the repo has never been fully Prettier-clean, so
-      it rewrites 60+ unrelated files including built assets under `public/`.
+      it rewrites 50 or so unrelated files.
 - [ ] `npm run build` passes
 - [ ] Staged with `draft: true` and read **on a phone** before publishing
