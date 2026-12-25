@@ -138,7 +138,7 @@ const ZONES = [
         label: 'Sol LeWitt',
       },
       {
-        url: 'https://wassuh.com',
+        url: '/wassuh',
         preview: '/games/wassuh_preview.png',
         label: 'Coit Cache',
       },
