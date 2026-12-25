@@ -4,6 +4,7 @@ import matter from 'gray-matter';
 import { serialize } from 'next-mdx-remote/serialize';
 import { MDXRemote } from 'next-mdx-remote';
 import type { GetStaticPaths, GetStaticProps } from 'next';
+import { postDay } from '@/scripts/lib/post-date.mjs';
 import remarkSubstitutions from '@/lib/remarkSubstitutions';
 import remarkGfm from 'remark-gfm';
 import Link from 'next/link';
@@ -31,9 +32,9 @@ const mdxComponents = {
   ),
 };
 
-function fmtDate(iso: string) {
-  if (!iso) return '';
-  const [y, m, d] = iso.slice(0, 10).split('-').map(Number);
+function fmtDate(day: string) {
+  if (!day) return '';
+  const [y, m, d] = day.split('-').map(Number);
   return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString('en-US', {
     year: 'numeric',
     month: 'long',
@@ -101,7 +102,7 @@ export default function BlogPostPage({ source, frontmatter }: any) {
 
         <div className="mb-6 flex flex-wrap items-baseline gap-x-4 gap-y-1 text-sm text-slate-500 dark:text-slate-400">
           {frontmatter.date && (
-            <time dateTime={frontmatter.date}>{fmtDate(frontmatter.date)}</time>
+            <time dateTime={frontmatter.date}>{fmtDate(frontmatter.day)}</time>
           )}
           {frontmatter.tags?.length > 0 && (
             <span className="flex flex-wrap gap-x-3">
@@ -181,6 +182,7 @@ export const getStaticProps: GetStaticProps = async ({ params }) => {
         title: data.title || slug,
         description: data.description || '',
         date: data.date ? new Date(data.date).toISOString() : '',
+        day: postDay(data.date, raw),
         cover: data.cover || '',
         draft: !!data.draft,
         tags:

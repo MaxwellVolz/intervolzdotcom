@@ -1,11 +1,15 @@
 import fs from 'fs';
 import path from 'path';
 import matter from 'gray-matter';
+import { postDay } from '../scripts/lib/post-date.mjs';
 
 export type PostMeta = {
   slug: string;
   title: string;
+  /** Full instant, for sorting and machine-readable dates. */
   date: string;
+  /** YYYY-MM-DD in the author's zone, for display. */
+  day: string;
   description?: string;
   cover?: string;
   technical?: boolean;
@@ -28,6 +32,7 @@ export function getAllPosts(): PostMeta[] {
       slug,
       title: data.title || slug,
       date: data.date ? new Date(data.date).toISOString() : '',
+      day: postDay(data.date, raw),
       description: data.description || '',
       cover: data.cover || null,
       technical: !!data.technical,

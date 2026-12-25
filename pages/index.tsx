@@ -148,9 +148,9 @@ const ZONES = [
   },
 ];
 
-function fmtDate(iso: string) {
-  if (!iso) return '';
-  return iso.slice(5, 10); // MM-DD, drop the year
+function fmtDate(day: string) {
+  if (!day) return '';
+  return day.slice(5); // MM-DD, drop the year
 }
 
 const MONTHS = [
@@ -168,11 +168,11 @@ const MONTHS = [
   'December',
 ];
 
-function fmtDateFull(iso: string) {
-  if (!iso) return '';
+function fmtDateFull(day: string) {
+  if (!day) return '';
   // parse YYYY-MM-DD manually to avoid timezone drift
-  const [y, m, d] = iso.slice(0, 10).split('-').map(Number);
-  if (!y || !m || !d) return iso;
+  const [y, m, d] = day.split('-').map(Number);
+  if (!y || !m || !d) return day;
   return `${MONTHS[m - 1]} ${d}, ${y}`;
 }
 
@@ -313,9 +313,9 @@ export default function V2Home({
         <time
           dateTime={p.date}
           className="shrink-0 text-zinc-500"
-          title={fmtDateFull(p.date)}
+          title={fmtDateFull(p.day)}
         >
-          {fmtDate(p.date)}
+          {fmtDate(p.day)}
         </time>
         <Link
           href={`/${p.slug}`}
