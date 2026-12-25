@@ -52,10 +52,15 @@ export default function BlogPostPage({ source, frontmatter }: any) {
       button.innerText = 'Copy';
       button.className = 'copy-button';
 
-      button.onclick = () => {
+      button.onclick = async () => {
         const code = pre.querySelector('code')?.textContent || '';
-        navigator.clipboard.writeText(code);
-        button.innerText = 'Copied!';
+        try {
+          await navigator.clipboard.writeText(code);
+          button.innerText = 'Copied!';
+        } catch {
+          // Permission denied, or no clipboard at all on an insecure origin.
+          button.innerText = 'Copy failed';
+        }
         setTimeout(() => (button.innerText = 'Copy'), 2000);
       };
 
