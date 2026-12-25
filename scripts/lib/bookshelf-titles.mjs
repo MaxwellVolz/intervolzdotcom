@@ -64,20 +64,21 @@ export function cleanTitle(raw, url) {
 }
 
 function metaContent(html, prop) {
-  // Either attribute order. The value's closing quote is a backreference to
-  // its opening one, so an apostrophe inside a double-quoted title survives.
-  const re1 = new RegExp(
-    `<meta[^>]*?(?:property|name)=(["'])${prop}\\1[^>]*?content=(["'])(.*?)\\2`,
-    'i'
-  );
-  const re2 = new RegExp(
-    `<meta[^>]*?content=(["'])(.*?)\\1[^>]*?(?:property|name)=(["'])${prop}\\3`,
-    'i'
-  );
-  const m1 = html.match(re1);
-  if (m1) return m1[3];
-  const m2 = html.match(re2);
-  return m2 ? m2[2] : '';
+  // One tag at a time, attributes in any order. Values are matched up to their
+  // own closing quote, so an apostrophe inside a double-quoted title survives
+  // and a `>` or `property=` inside a value is not taken for markup.
+  const tags = html.match(/<meta\b(?:"[^"]*"|'[^']*'|[^>"'])*>/gi) || [];
+  for (const tag of tags) {
+    const attrs = {};
+    for (const m of tag.matchAll(
+      /([^\s"'<>/=]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))/g
+    )) {
+      attrs[m[1].toLowerCase()] = m[2] ?? m[3] ?? m[4];
+    }
+    const names = [attrs.property, attrs.name].map((n) => n?.toLowerCase());
+    if (names.includes(prop) && attrs.content) return attrs.content;
+  }
+  return '';
 }
 
 export function extractTitle(html, url) {
