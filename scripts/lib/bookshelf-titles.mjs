@@ -113,7 +113,8 @@ export async function fillTitles(items, opts = {}) {
   let failed = 0;
   const out = await Promise.all(
     items.map(async (item) => {
-      if (item.title) return item;
+      // No url yet: a half-written entry. Hand it back rather than drop it.
+      if (!item?.url || item.title) return item;
       const title = await fetchTitle(item.url, opts);
       if (title) {
         filled++;

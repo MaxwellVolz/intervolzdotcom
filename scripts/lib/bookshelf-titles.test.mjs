@@ -151,6 +151,16 @@ describe('fillTitles', () => {
   });
 });
 
+describe('fillTitles on incomplete entries', () => {
+  it('passes entries without a url through untouched and uncounted', async () => {
+    const items = [{ title: 'T', note: 'n' }, { note: 'link later' }, null];
+    const out = await fillTitles(items, {
+      fetchImpl: async () => assert.fail('nothing to fetch'),
+    });
+    assert.deepEqual(out, { items, filled: 0, failed: 0 });
+  });
+});
+
 describe('leadingComments', () => {
   it('returns the comment lines at the top of the file, newline-terminated', () => {
     assert.equal(leadingComments('# a\n# b\nitems:\n  - url: x\n'), '# a\n# b\n');
