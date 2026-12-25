@@ -25,7 +25,7 @@
     "lucide-react": "^0.525.0",
     "next": "^15.3.2",
     "next-mdx-remote": "^6.0.0",
-    "plotly.js": "^3.0.3",
+    "plotly.js": "npm:plotly.js-basic-dist-min@^3.7.0",
     "react": "^18.2.0",
     "react-dom": "^18.2.0",
     "react-draggable": "^4.5.0",

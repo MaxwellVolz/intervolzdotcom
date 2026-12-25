@@ -5,7 +5,20 @@ import { useEffect, useState } from 'react';
 import Draggable from 'react-draggable';
 import type { Data, Layout, Config } from 'plotly.js';
 
-const Plot = dynamic(() => import('react-plotly.js'), { ssr: false }) as React.ComponentType<{
+// `plotly.js` is an npm alias for plotly.js-basic-dist-min (see package.json):
+// the scatter-only build, about a quarter the size of the full one. It has to go
+// through the factory, because react-plotly.js itself imports a path only the
+// full package has.
+const Plot = dynamic(
+    async () => {
+        const [factory, plotly] = await Promise.all([
+            import('react-plotly.js/factory'),
+            import('plotly.js') as Promise<any>,
+        ]);
+        return factory.default(plotly.default);
+    },
+    { ssr: false }
+) as React.ComponentType<{
     data: Data[];
     layout: Partial<Layout>;
     config?: Partial<Config>;
