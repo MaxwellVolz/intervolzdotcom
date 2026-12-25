@@ -76,6 +76,9 @@ const ALL_PAGE_SIZE = 8;
 // different question, who paid for it, which is why it is gone rather than
 // folded in here.
 //
+// Previews are 640px WebP, made from the PNG beside them:
+//   cwebp -q 80 -resize 640 0 x_preview.png -o x_preview_640.webp
+//
 // An item marked `draft: true` is not running yet: it stays in the list so the
 // URL and preview survive, but it renders nowhere and is not counted.
 const ZONES = [
@@ -86,23 +89,23 @@ const ZONES = [
     items: [
       {
         url: 'https://chronomial.com',
-        preview: '/live/chronomial_preview.png',
+        preview: '/live/chronomial_preview_640.webp',
         label: 'Chronomial',
         draft: true,
       },
       {
         url: 'https://ctxclues.com',
-        preview: '/live/ctxclues_preview.png',
+        preview: '/live/ctxclues_preview_640.webp',
         label: 'ContextClues',
       },
       {
         url: 'https://acquaintances.app',
-        preview: '/live/acquaintances_preview.png',
+        preview: '/live/acquaintances_preview_640.webp',
         label: 'Acquaintances',
       },
       {
         url: 'https://slashwork.sh',
-        preview: '/live/slashwork_preview.png',
+        preview: '/live/slashwork_preview_640.webp',
         label: 'slashwork',
       },
     ],
@@ -114,35 +117,35 @@ const ZONES = [
     items: [
       {
         url: 'https://playcatch.net',
-        preview: '/games/playcatch_preview.png',
+        preview: '/games/playcatch_preview_640.webp',
         label: 'PlayCatch',
       },
       {
         url: 'https://cuedle.com',
-        preview: '/games/cuedle_preview.png',
+        preview: '/games/cuedle_preview_640.webp',
         label: 'Cuedle',
       },
       {
         url: 'https://waynemo.com',
-        preview: '/games/waynemo_preview.png',
+        preview: '/games/waynemo_preview_640.webp',
         label: 'Wayne Mo',
       },
       {
         url: '/axisrecall',
-        preview: '/games/axisrecall_preview.png',
+        preview: '/games/axisrecall_preview_640.webp',
         label: 'Axis Recall',
       },
       {
         url: '/sollewitt',
-        preview: '/games/sol_preview.png',
+        preview: '/games/sol_preview_640.webp',
         label: 'Sol LeWitt',
       },
       {
         url: 'https://wassuh.com',
-        preview: '/games/wassuh_preview.png',
+        preview: '/games/wassuh_preview_640.webp',
         label: 'Coit Cache',
       },
-      { url: '/room', preview: '/games/room_preview.png', label: 'Room' },
+      { url: '/room', preview: '/games/room_preview_640.webp', label: 'Room' },
       // { url: '/earth', preview: '/games/earth_preview.png', label: 'Earth' },
     ],
   },
@@ -397,6 +400,10 @@ export default function V2Home({
                     <img
                       src={item.preview}
                       alt={item.label}
+                      loading="lazy"
+                      decoding="async"
+                      width={640}
+                      height={640}
                       className="w-full h-full object-cover opacity-80 group-hover:opacity-100 transition-opacity"
                     />
                   </div>
