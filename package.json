@@ -35,12 +35,11 @@
     "rehype-pretty-code": "^0.14.1",
     "rehype-slug": "^6.0.0",
     "remark-gfm": "^4.0.1",
-    "three": "^0.178.0"
+    "three": "^0.178.0",
+    "unist-util-visit": "^5.2.0"
   },
   "devDependencies": {
     "@svgr/webpack": "^8.1.0",
-    "@tailwindcss/cli": "^4.1.11",
-    "@tailwindcss/language-server": "^0.14.25",
     "@tailwindcss/typography": "^0.5.16",
     "@types/js-yaml": "^4.0.9",
     "@types/node": "^20.17.52",

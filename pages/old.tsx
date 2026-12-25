@@ -1,4 +1,3 @@
-// import styles from '../styles/Blog.module.css';
 import Link from 'next/link';
 // import IDELayout from '@/components/layout/IDELayout';
 import RoomScene from './room';
