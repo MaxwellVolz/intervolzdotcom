@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import type { Data } from 'plotly.js';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls';
@@ -13,6 +13,7 @@ import Seo from '@/components/Seo';
 
 export default function EarthScene() {
   const mountRef = useRef<HTMLDivElement>(null);
+  const [failed, setFailed] = useState(false);
   const orbitMaxDistance = 1.0;
 
   let scene: THREE.Scene;
@@ -61,7 +62,14 @@ export default function EarthScene() {
   useEffect(() => {
     if (!mountRef.current) return;
 
-    init();
+    // init() awaits a download, so the page can be gone by the time it resumes.
+    let cancelled = false;
+
+    init().catch((err) => {
+      if (cancelled) return;
+      console.error(err);
+      setFailed(true);
+    });
 
     async function init() {
       const result = initEarth();
@@ -81,6 +89,8 @@ export default function EarthScene() {
       const earthTexture = await textureLoader.loadAsync(
         '/textures/bluemarble.jpg'
       );
+      if (cancelled || !mountRef.current) return;
+
       const earthMat = new THREE.MeshStandardMaterial({
         map: earthTexture,
         roughness: 1,
@@ -305,6 +315,7 @@ export default function EarthScene() {
     }
 
     return () => {
+      cancelled = true;
       renderer?.dispose();
       // lil-gui attaches itself to document.body, not to the mount node.
       gui?.destroy();
@@ -351,6 +362,11 @@ export default function EarthScene() {
         ref={mountRef}
         style={{ width: '100vw', height: '100vh', overflow: 'hidden' }}
       />
+      {failed && (
+        <p role="alert" className="absolute inset-x-0 top-8 text-center">
+          Could not load the Earth scene. Reload to try again.
+        </p>
+      )}
       {/* <ChartPanel
                 title="Satellite Altitude"
                 seriesName="Altitude (km)"
