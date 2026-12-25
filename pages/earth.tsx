@@ -1,7 +1,8 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import * as THREE from 'three';
+import type { Data } from 'plotly.js';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls';
 import Stats from 'three/examples/jsm/libs/stats.module';
 import initEarth from '@/lib/initEarth';
@@ -33,17 +34,18 @@ export default function EarthScene() {
 
   const earthRadius = 63.71; // with scale
 
-  const telemetry: {
+  // A ref, so the animation loop and the chart share one object across renders.
+  const telemetry = useRef<{
     time: number[];
     alt: number[];
     lat: number[];
     lon: number[];
-  } = {
+  }>({
     time: [],
     alt: [],
     lat: [],
     lon: [],
-  };
+  }).current;
 
   const maxDurationSeconds = 60;
 
@@ -165,7 +167,6 @@ export default function EarthScene() {
         const satPos = satellite.getWorldPosition(new THREE.Vector3());
 
         const gps = toLatLonAlt(satPos, earthRadius);
-        console.log(gps);
 
         // Live-update debug GUI fields
         // debugSettings.targetLatitude = gps.latitude;
@@ -198,8 +199,6 @@ export default function EarthScene() {
             telemetry.lon.shift();
           }
         }
-
-        console.log(telemetry);
 
         debugLine.geometry.setFromPoints([satPos, new THREE.Vector3(0, 0, 0)]);
 
@@ -315,6 +314,33 @@ export default function EarthScene() {
     };
   }, []);
 
+  const getChartData = useCallback((): Data[] => {
+    const now = (performance.now() - startTimeRef.current) / 1000;
+
+    const x = telemetry.time.map((t) => now - t); // seconds ago
+    const lat = telemetry.lat.slice();
+    const lon = telemetry.lon.slice();
+
+    return [
+      {
+        x,
+        y: lat,
+        type: 'scatter',
+        mode: 'lines',
+        name: 'Latitude',
+        line: { color: '#33ffcc' },
+      },
+      {
+        x,
+        y: lon,
+        type: 'scatter',
+        mode: 'lines',
+        name: 'Longitude',
+        line: { color: '#ff3366' },
+      },
+    ];
+  }, [telemetry]);
+
   return (
     <>
       <Seo title="Earth" path="/earth/" noindex />
@@ -330,32 +356,7 @@ export default function EarthScene() {
             /> */}
       <ChartPanel
         title="Latitude & Longitude"
-        getData={() => {
-          const now = (performance.now() - startTimeRef.current) / 1000;
-
-          const x = telemetry.time.map((t) => now - t); // seconds ago
-          const lat = telemetry.lat.slice();
-          const lon = telemetry.lon.slice();
-
-          return [
-            {
-              x,
-              y: lat,
-              type: 'scatter',
-              mode: 'lines',
-              name: 'Latitude',
-              line: { color: '#33ffcc' },
-            },
-            {
-              x,
-              y: lon,
-              type: 'scatter',
-              mode: 'lines',
-              name: 'Longitude',
-              line: { color: '#ff3366' },
-            },
-          ];
-        }}
+        getData={getChartData}
         style={{ top: 120, left: 10 }}
       />
     </>
