@@ -76,12 +76,28 @@ const ALL_PAGE_SIZE = 8;
 // different question, who paid for it, which is why it is gone rather than
 // folded in here.
 //
+// `app: true` marks a static app under public/. It is not a Next page, so it
+// needs a plain <a>: a Link would prefetch post data that does not exist.
+//
 // Previews are 640px WebP, made from the PNG beside them:
 //   cwebp -q 80 -resize 640 0 x_preview.png -o x_preview_640.webp
 //
 // An item marked `draft: true` is not running yet: it stays in the list so the
 // URL and preview survive, but it renders nowhere and is not counted.
-const ZONES = [
+type Zone = {
+  dir: string;
+  noun: string;
+  verb: string;
+  items: {
+    url: string;
+    preview: string;
+    label: string;
+    draft?: boolean;
+    app?: boolean;
+  }[];
+};
+
+const ZONES: Zone[] = [
   {
     dir: '~/work',
     noun: 'products',
@@ -134,11 +150,13 @@ const ZONES = [
         url: '/axisrecall',
         preview: '/games/axisrecall_preview_640.webp',
         label: 'Axis Recall',
+        app: true,
       },
       {
         url: '/sollewitt',
         preview: '/games/sol_preview_640.webp',
         label: 'Sol LeWitt',
+        app: true,
       },
       {
         url: 'https://wassuh.com',
@@ -374,14 +392,17 @@ export default function V2Home({
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
             {items.map((item) => {
               const isExternal = item.url.startsWith('http');
-              const LinkComponent: any = isExternal ? 'a' : Link;
+              const LinkComponent: any = isExternal || item.app ? 'a' : Link;
               const linkProps = isExternal
                 ? {
                     href: item.url,
                     target: '_blank',
                     rel: 'noopener noreferrer',
                   }
-                : { href: item.url };
+                : item.app
+                  ? { href: `${item.url}/` }
+                  : // Room pulls in Three.js, too heavy to fetch on scroll.
+                    { href: item.url, prefetch: false };
 
               return (
                 <LinkComponent
