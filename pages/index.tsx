@@ -8,6 +8,7 @@ import Bookshelf from '@/components/Bookshelf';
 import { getBookshelf } from '@/lib/getBookshelf.ts';
 import type { Book } from '@/lib/bookshelf.ts';
 import { trackProductClick } from '@/lib/analytics';
+import { PROJECTS } from '@/lib/workshop.ts';
 
 // GitHub's search API only counts PUBLIC commits, which undercounts heavily
 // (no private repos, no work orgs). The "contributions in the last year"
@@ -447,6 +448,65 @@ export default function V2Home({
     );
   };
 
+  // ~/workshop: a few prints off the shelf. Each tile opens /workshop/ with that
+  // project already on the bed.
+  const WORKSHOP_HOME = [
+    'nesting-dudes',
+    'matchbook-press',
+    'curb-club',
+    'transamerica',
+    'bings-cigarettes',
+    'rub-club',
+  ];
+  const renderWorkshop = () => (
+    <div className="mt-8">
+      <TerminalWindow title="mvolz@intervolz: ~/workshop">
+        <h2 className="text-emerald-400 mb-1">$ ls ~/workshop/ --3d</h2>
+        <p className="text-zinc-500 text-xs mb-4">
+          {PROJECTS.length} things for the 3D printer - click to print one
+        </p>
+        <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
+          {WORKSHOP_HOME.map((slug) => {
+            const p = PROJECTS.find((x) => x.slug === slug);
+            if (!p) return null;
+            return (
+              <Link
+                key={slug}
+                href={`/workshop/#${slug}`}
+                prefetch={false}
+                title={p.title}
+                onClick={() =>
+                  trackProductClick({
+                    product: p.title,
+                    zone: '~/workshop',
+                    url: `/workshop/#${slug}`,
+                  })
+                }
+                className="group block rounded border border-zinc-700 hover:border-emerald-400 bg-zinc-900 p-1 transition-colors"
+              >
+                <img
+                  src={`/workshop/${slug}.webp`}
+                  alt={p.title}
+                  width={480}
+                  height={480}
+                  loading="lazy"
+                  className="aspect-square w-full transition-transform duration-300 group-hover:-rotate-6 group-hover:scale-110"
+                />
+              </Link>
+            );
+          })}
+        </div>
+        <Link
+          href="/workshop"
+          prefetch={false}
+          className="mt-4 inline-block text-emerald-400 hover:bg-emerald-500/10 hover:text-emerald-300"
+        >
+          $ cd /workshop
+        </Link>
+      </TerminalWindow>
+    </div>
+  );
+
   const renderAll = () => (
     <div className="mt-8">
       <TerminalWindow title="mvolz@intervolz: ~/all">
@@ -516,6 +576,8 @@ export default function V2Home({
         {SECTIONS.map(renderSection)}
 
         {renderZone('~/play')}
+
+        {renderWorkshop()}
 
         {renderBookshelf()}
 
