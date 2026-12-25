@@ -72,6 +72,24 @@ describe('extractTitle', () => {
       'The "best" post'
     );
   });
+  it('does not run past the end of a tag when content comes first', () => {
+    assert.equal(
+      extractTitle(
+        '<head><meta content="width=device-width" name="viewport"/><meta content="Real Title" property="og:title"/><title>Real Title</title>',
+        'https://x.example'
+      ),
+      'Real Title'
+    );
+  });
+  it('ignores attribute-looking text inside a quoted value', () => {
+    assert.equal(
+      extractTitle(
+        `<meta name="description" content="set property='og:title' and content='x'"><title>Doc Title</title>`,
+        'https://x.example'
+      ),
+      'Doc Title'
+    );
+  });
   it('returns empty for a page with no title', () => {
     assert.equal(extractTitle('<html></html>', 'https://x.example'), '');
   });
@@ -130,6 +148,16 @@ describe('fillTitles', () => {
     );
     assert.equal(out.filled, 1);
     assert.equal(out.failed, 1);
+  });
+});
+
+describe('fillTitles on incomplete entries', () => {
+  it('passes entries without a url through untouched and uncounted', async () => {
+    const items = [{ title: 'T', note: 'n' }, { note: 'link later' }, null];
+    const out = await fillTitles(items, {
+      fetchImpl: async () => assert.fail('nothing to fetch'),
+    });
+    assert.deepEqual(out, { items, filled: 0, failed: 0 });
   });
 });
 

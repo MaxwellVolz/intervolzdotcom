@@ -1,11 +1,12 @@
 // Generates robots.txt, sitemap.xml, rss.xml and llms.txt into public/.
 //
-// Runs as `prebuild` so the files are copied into out/ by the export. They must
-// be produced by the build rather than dropped on the server: deploy_blog.sh does
-// `rm -rf` on the web root, so anything hand-placed there dies on the next deploy.
+// Runs as `prebuild` so the files are copied into out/ by the export. The build
+// must produce them: Vercel serves exactly what it built, and they are gitignored.
 import fs from 'node:fs';
 import path from 'node:path';
 import matter from 'gray-matter';
+import { postDay } from './lib/post-date.mjs';
+import { SUB_APPS } from './lib/sub-apps.mjs';
 
 const SITE_URL = 'https://intervolz.com';
 const SITE_NAME = 'intervolz';
@@ -16,21 +17,6 @@ const SITE_DESCRIPTION =
 const ROOT = process.cwd();
 const POSTS_DIR = path.join(ROOT, 'content/posts');
 const PUBLIC_DIR = path.join(ROOT, 'public');
-
-// Standalone apps exported into public/. Indexable portfolio pieces.
-// `livinghub` is deliberately absent: it duplicates `humanitythruhousing`,
-// which is the fuller build (it carries the /cities/ subtree).
-const SUB_APPS = [
-  'axisrecall',
-  'crazytaxi',
-  'emdash-observer',
-  'gpane',
-  'humanitythruhousing',
-  'mundi',
-  'sollewitt',
-  'theperfectcircle',
-  'wassuh',
-];
 
 // Thin, duplicate or JS-only routes. These carry <meta robots=noindex>; keeping
 // them out of the sitemap keeps the two signals consistent.
@@ -50,14 +36,14 @@ function getPosts() {
     .readdirSync(POSTS_DIR)
     .filter((f) => /\.mdx?$/.test(f))
     .map((file) => {
-      const { data } = matter(
-        fs.readFileSync(path.join(POSTS_DIR, file), 'utf8')
-      );
+      const raw = fs.readFileSync(path.join(POSTS_DIR, file), 'utf8');
+      const { data } = matter(raw);
       return {
         slug: file.replace(/\.mdx?$/, ''),
         title: data.title || file,
         description: data.description || SITE_DESCRIPTION,
         date: data.date ? new Date(data.date) : null,
+        day: postDay(data.date, raw),
         draft: !!data.draft,
       };
     })
@@ -71,13 +57,13 @@ const posts = getPosts();
 const urls = [
   {
     loc: `${SITE_URL}/`,
-    lastmod: posts[0]?.date,
+    lastmod: posts[0]?.day,
     priority: '1.0',
     changefreq: 'weekly',
   },
   ...posts.map((p) => ({
     loc: `${SITE_URL}/${p.slug}/`,
-    lastmod: p.date,
+    lastmod: p.day,
     priority: '0.8',
     changefreq: 'monthly',
   })),
@@ -108,7 +94,7 @@ ${urls
     (u) =>
       `  <url>\n    <loc>${xmlEscape(u.loc)}</loc>\n` +
       (u.lastmod
-        ? `    <lastmod>${u.lastmod.toISOString().slice(0, 10)}</lastmod>\n`
+        ? `    <lastmod>${u.lastmod}</lastmod>\n`
         : '') +
       `    <changefreq>${u.changefreq}</changefreq>\n    <priority>${u.priority}</priority>\n  </url>`
   )

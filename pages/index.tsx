@@ -76,9 +76,28 @@ const ALL_PAGE_SIZE = 8;
 // different question, who paid for it, which is why it is gone rather than
 // folded in here.
 //
+// `app: true` marks a static app under public/. It is not a Next page, so it
+// needs a plain <a>: a Link would prefetch post data that does not exist.
+//
+// Previews are 640px WebP, made from the PNG beside them:
+//   cwebp -q 80 -resize 640 0 x_preview.png -o x_preview_640.webp
+//
 // An item marked `draft: true` is not running yet: it stays in the list so the
 // URL and preview survive, but it renders nowhere and is not counted.
-const ZONES = [
+type Zone = {
+  dir: string;
+  noun: string;
+  verb: string;
+  items: {
+    url: string;
+    preview: string;
+    label: string;
+    draft?: boolean;
+    app?: boolean;
+  }[];
+};
+
+const ZONES: Zone[] = [
   {
     dir: '~/work',
     noun: 'products',
@@ -86,23 +105,23 @@ const ZONES = [
     items: [
       {
         url: 'https://chronomial.com',
-        preview: '/live/chronomial_preview.png',
+        preview: '/live/chronomial_preview_640.webp',
         label: 'Chronomial',
         draft: true,
       },
       {
         url: 'https://ctxclues.com',
-        preview: '/live/ctxclues_preview.png',
+        preview: '/live/ctxclues_preview_640.webp',
         label: 'ContextClues',
       },
       {
         url: 'https://acquaintances.app',
-        preview: '/live/acquaintances_preview.png',
+        preview: '/live/acquaintances_preview_640.webp',
         label: 'Acquaintances',
       },
       {
         url: 'https://slashwork.sh',
-        preview: '/live/slashwork_preview.png',
+        preview: '/live/slashwork_preview_640.webp',
         label: 'slashwork',
       },
     ],
@@ -114,43 +133,45 @@ const ZONES = [
     items: [
       {
         url: 'https://playcatch.net',
-        preview: '/games/playcatch_preview.png',
+        preview: '/games/playcatch_preview_640.webp',
         label: 'PlayCatch',
       },
       {
         url: 'https://cuedle.com',
-        preview: '/games/cuedle_preview.png',
+        preview: '/games/cuedle_preview_640.webp',
         label: 'Cuedle',
       },
       {
         url: 'https://waynemo.com',
-        preview: '/games/waynemo_preview.png',
+        preview: '/games/waynemo_preview_640.webp',
         label: 'Wayne Mo',
       },
       {
         url: '/axisrecall',
-        preview: '/games/axisrecall_preview.png',
+        preview: '/games/axisrecall_preview_640.webp',
         label: 'Axis Recall',
+        app: true,
       },
       {
         url: '/sollewitt',
-        preview: '/games/sol_preview.png',
+        preview: '/games/sol_preview_640.webp',
         label: 'Sol LeWitt',
+        app: true,
       },
       {
         url: 'https://wassuh.com',
-        preview: '/games/wassuh_preview.png',
+        preview: '/games/wassuh_preview_640.webp',
         label: 'Coit Cache',
       },
-      { url: '/room', preview: '/games/room_preview.png', label: 'Room' },
+      { url: '/room', preview: '/games/room_preview_640.webp', label: 'Room' },
       // { url: '/earth', preview: '/games/earth_preview.png', label: 'Earth' },
     ],
   },
 ];
 
-function fmtDate(iso: string) {
-  if (!iso) return '';
-  return iso.slice(5, 10); // MM-DD, drop the year
+function fmtDate(day: string) {
+  if (!day) return '';
+  return day.slice(5); // MM-DD, drop the year
 }
 
 const MONTHS = [
@@ -168,11 +189,11 @@ const MONTHS = [
   'December',
 ];
 
-function fmtDateFull(iso: string) {
-  if (!iso) return '';
+function fmtDateFull(day: string) {
+  if (!day) return '';
   // parse YYYY-MM-DD manually to avoid timezone drift
-  const [y, m, d] = iso.slice(0, 10).split('-').map(Number);
-  if (!y || !m || !d) return iso;
+  const [y, m, d] = day.split('-').map(Number);
+  if (!y || !m || !d) return day;
   return `${MONTHS[m - 1]} ${d}, ${y}`;
 }
 
@@ -313,9 +334,9 @@ export default function V2Home({
         <time
           dateTime={p.date}
           className="shrink-0 text-zinc-500"
-          title={fmtDateFull(p.date)}
+          title={fmtDateFull(p.day)}
         >
-          {fmtDate(p.date)}
+          {fmtDate(p.day)}
         </time>
         <Link
           href={`/${p.slug}`}
@@ -371,14 +392,17 @@ export default function V2Home({
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
             {items.map((item) => {
               const isExternal = item.url.startsWith('http');
-              const LinkComponent: any = isExternal ? 'a' : Link;
+              const LinkComponent: any = isExternal || item.app ? 'a' : Link;
               const linkProps = isExternal
                 ? {
                     href: item.url,
                     target: '_blank',
                     rel: 'noopener noreferrer',
                   }
-                : { href: item.url };
+                : item.app
+                  ? { href: `${item.url}/` }
+                  : // Room pulls in Three.js, too heavy to fetch on scroll.
+                    { href: item.url, prefetch: false };
 
               return (
                 <LinkComponent
@@ -397,6 +421,10 @@ export default function V2Home({
                     <img
                       src={item.preview}
                       alt={item.label}
+                      loading="lazy"
+                      decoding="async"
+                      width={640}
+                      height={640}
                       className="w-full h-full object-cover opacity-80 group-hover:opacity-100 transition-opacity"
                     />
                   </div>

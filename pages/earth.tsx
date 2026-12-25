@@ -1,7 +1,8 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
+import type { Data } from 'plotly.js';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls';
 import Stats from 'three/examples/jsm/libs/stats.module';
 import initEarth from '@/lib/initEarth';
@@ -12,6 +13,7 @@ import Seo from '@/components/Seo';
 
 export default function EarthScene() {
   const mountRef = useRef<HTMLDivElement>(null);
+  const [failed, setFailed] = useState(false);
   const orbitMaxDistance = 1.0;
 
   let scene: THREE.Scene;
@@ -33,17 +35,18 @@ export default function EarthScene() {
 
   const earthRadius = 63.71; // with scale
 
-  const telemetry: {
+  // A ref, so the animation loop and the chart share one object across renders.
+  const telemetry = useRef<{
     time: number[];
     alt: number[];
     lat: number[];
     lon: number[];
-  } = {
+  }>({
     time: [],
     alt: [],
     lat: [],
     lon: [],
-  };
+  }).current;
 
   const maxDurationSeconds = 60;
 
@@ -59,7 +62,14 @@ export default function EarthScene() {
   useEffect(() => {
     if (!mountRef.current) return;
 
-    init();
+    // init() awaits a download, so the page can be gone by the time it resumes.
+    let cancelled = false;
+
+    init().catch((err) => {
+      if (cancelled) return;
+      console.error(err);
+      setFailed(true);
+    });
 
     async function init() {
       const result = initEarth();
@@ -79,6 +89,8 @@ export default function EarthScene() {
       const earthTexture = await textureLoader.loadAsync(
         '/textures/bluemarble.jpg'
       );
+      if (cancelled || !mountRef.current) return;
+
       const earthMat = new THREE.MeshStandardMaterial({
         map: earthTexture,
         roughness: 1,
@@ -165,7 +177,6 @@ export default function EarthScene() {
         const satPos = satellite.getWorldPosition(new THREE.Vector3());
 
         const gps = toLatLonAlt(satPos, earthRadius);
-        console.log(gps);
 
         // Live-update debug GUI fields
         // debugSettings.targetLatitude = gps.latitude;
@@ -198,8 +209,6 @@ export default function EarthScene() {
             telemetry.lon.shift();
           }
         }
-
-        console.log(telemetry);
 
         debugLine.geometry.setFromPoints([satPos, new THREE.Vector3(0, 0, 0)]);
 
@@ -306,7 +315,11 @@ export default function EarthScene() {
     }
 
     return () => {
+      cancelled = true;
       renderer?.dispose();
+      // lil-gui attaches itself to document.body, not to the mount node.
+      gui?.destroy();
+      orbitControls?.dispose();
       window.removeEventListener('resize', onWindowResize);
       rendererManager.domElement.removeEventListener(
         'pointerdown',
@@ -315,6 +328,33 @@ export default function EarthScene() {
     };
   }, []);
 
+  const getChartData = useCallback((): Data[] => {
+    const now = (performance.now() - startTimeRef.current) / 1000;
+
+    const x = telemetry.time.map((t) => now - t); // seconds ago
+    const lat = telemetry.lat.slice();
+    const lon = telemetry.lon.slice();
+
+    return [
+      {
+        x,
+        y: lat,
+        type: 'scatter',
+        mode: 'lines',
+        name: 'Latitude',
+        line: { color: '#33ffcc' },
+      },
+      {
+        x,
+        y: lon,
+        type: 'scatter',
+        mode: 'lines',
+        name: 'Longitude',
+        line: { color: '#ff3366' },
+      },
+    ];
+  }, [telemetry]);
+
   return (
     <>
       <Seo title="Earth" path="/earth/" noindex />
@@ -322,6 +362,11 @@ export default function EarthScene() {
         ref={mountRef}
         style={{ width: '100vw', height: '100vh', overflow: 'hidden' }}
       />
+      {failed && (
+        <p role="alert" className="absolute inset-x-0 top-8 text-center">
+          Could not load the Earth scene. Reload to try again.
+        </p>
+      )}
       {/* <ChartPanel
                 title="Satellite Altitude"
                 seriesName="Altitude (km)"
@@ -330,32 +375,7 @@ export default function EarthScene() {
             /> */}
       <ChartPanel
         title="Latitude & Longitude"
-        getData={() => {
-          const now = (performance.now() - startTimeRef.current) / 1000;
-
-          const x = telemetry.time.map((t) => now - t); // seconds ago
-          const lat = telemetry.lat.slice();
-          const lon = telemetry.lon.slice();
-
-          return [
-            {
-              x,
-              y: lat,
-              type: 'scatter',
-              mode: 'lines',
-              name: 'Latitude',
-              line: { color: '#33ffcc' },
-            },
-            {
-              x,
-              y: lon,
-              type: 'scatter',
-              mode: 'lines',
-              name: 'Longitude',
-              line: { color: '#ff3366' },
-            },
-          ];
-        }}
+        getData={getChartData}
         style={{ top: 120, left: 10 }}
       />
     </>

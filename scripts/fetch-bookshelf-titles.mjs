@@ -5,6 +5,8 @@
 // title for the owner to commit (`npm run bookshelf`); on Vercel the write is
 // discarded with the build container, which is fine, it refetches next build.
 // A fetch failure is never fatal: the renderer falls back to the hostname.
+// The write-back re-dumps the YAML, so of the comments only the header at the
+// top of the file survives; one between entries is lost.
 import fs from 'node:fs';
 import path from 'node:path';
 import yaml from 'js-yaml';
@@ -16,14 +18,17 @@ if (!fs.existsSync(FILE)) process.exit(0);
 
 const text = fs.readFileSync(FILE, 'utf8');
 const doc = yaml.load(text, { schema: yaml.CORE_SCHEMA }) || {};
-const items = Array.isArray(doc.items) ? doc.items.filter((i) => i && i.url) : [];
-const already = items.filter((i) => i.title).length;
+const items = Array.isArray(doc.items) ? doc.items : [];
+const already = items.filter((i) => i?.url && i.title).length;
 
 const { items: filledItems, filled, failed } = await fillTitles(items);
 
-if (filled > 0) {
+if (filled > 0 && fs.readFileSync(FILE, 'utf8') !== text) {
+  // The fetches take seconds; an edit saved meanwhile wins over the titles.
+  console.warn('bookshelf: file changed while fetching, titles not written');
+} else if (filled > 0) {
   const body = yaml.dump(
-    { items: filledItems },
+    { ...doc, items: filledItems },
     { lineWidth: -1, quotingType: "'", forceQuotes: false }
   );
   // js-yaml drops comments; carry the file's own header over by hand.

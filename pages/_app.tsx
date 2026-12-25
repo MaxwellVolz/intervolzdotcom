@@ -11,11 +11,11 @@ import '../styles/globals.css';
 const GA_ENABLED = process.env.NODE_ENV === 'production';
 
 // Both Vercel widgets fetch /_vercel/insights/* and /_vercel/speed-insights/*,
-// which only exist when Vercel is the origin. On the NGINX box those paths hit
-// the SPA fallback and return index.html with a 200, so the browser parses the
+// which only exist when Vercel is the origin. On any other host those paths can
+// hit an SPA fallback and return index.html with a 200, so the browser parses the
 // homepage as JavaScript and reports nothing. NEXT_PUBLIC_ON_VERCEL is set in
-// next.config.js from Vercel's own VERCEL env var, so these light up on the
-// cutover and stay dark until then.
+// next.config.js from Vercel's own VERCEL env var, so these mount on Vercel
+// builds only.
 const ON_VERCEL = !!process.env.NEXT_PUBLIC_ON_VERCEL;
 
 export default function App({ Component, pageProps }: AppProps) {

@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls';
 import Stats from 'three/examples/jsm/libs/stats.module';
@@ -13,6 +13,7 @@ import Seo from '@/components/Seo';
 
 export default function RoomScene() {
   const mountRef = useRef<HTMLDivElement>(null);
+  const [failed, setFailed] = useState(false);
   const orbitMaxDistance = 1.05;
 
   useEffect(() => {
@@ -38,7 +39,14 @@ export default function RoomScene() {
       render_button_4: 'parallax', // or 'stereo'
     };
 
-    init();
+    // init() awaits a download, so the page can be gone by the time it resumes.
+    let cancelled = false;
+
+    init().catch((err) => {
+      if (cancelled) return;
+      console.error(err);
+      setFailed(true);
+    });
 
     async function init() {
       const result = initScene();
@@ -52,6 +60,7 @@ export default function RoomScene() {
         OOI: loadedOOI,
         animations,
       } = await loadGLTFRoom();
+      if (cancelled || !mountRef.current) return;
       Object.assign(OOI, loadedOOI);
 
       const monitorConfigs = [
@@ -82,6 +91,7 @@ export default function RoomScene() {
         const steps = [`booting ${label}`, 'system initialized.'];
 
         const display = new MonitorDisplay(steps, desktop, () => {
+          if (cancelled) return;
           console.log(`🟢 ${label} boot complete`);
 
           const delay = 500 + Math.random() * 3000;
@@ -94,6 +104,7 @@ export default function RoomScene() {
 
             setTimeout(
               async () => {
+                if (cancelled) return;
                 await HNtoCanvas(display.canvas);
                 display.texture.needsUpdate = true;
               },
@@ -101,6 +112,7 @@ export default function RoomScene() {
             );
           } else {
             setTimeout(() => {
+              if (cancelled) return;
               display.setImage(post_app);
               console.log(`🖼 ${label} loaded image: ${post_app}`);
             }, delay);
@@ -302,7 +314,10 @@ export default function RoomScene() {
     }
 
     return () => {
+      cancelled = true;
       renderer?.dispose();
+      orbitControls?.dispose();
+      Object.values(monitorDisplays).forEach((d) => d.destroy());
       window.removeEventListener('resize', onWindowResize);
       rendererManager.domElement.removeEventListener(
         'pointerdown',
@@ -319,6 +334,11 @@ export default function RoomScene() {
         ref={mountRef}
         style={{ width: '100vw', height: '100vh', overflow: 'hidden' }}
       />
+      {failed && (
+        <p role="alert" className="absolute inset-x-0 top-8 text-center">
+          Could not load the 3D room. Reload to try again.
+        </p>
+      )}
     </>
   );
 }
