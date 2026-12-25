@@ -421,7 +421,7 @@ export default function V2Home({
   // ~/bookshelf is a window like the zones, not a post filter: it lists things
   // to read elsewhere, fed by content/bookshelf.yml rather than by frontmatter.
   // The homepage shows the newest few; the full shelf with notes is /bookshelf.
-  const BOOKSHELF_HOME_LIMIT = 12;
+  const BOOKSHELF_HOME_LIMIT = 18;
   const renderBookshelf = () => {
     if (books.length === 0) return null;
     return (

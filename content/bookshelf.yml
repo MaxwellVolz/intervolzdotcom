@@ -1,5 +1,81 @@
 # Reading list. Add an entry with just a url; the build fills in the title.
 items:
+  - url: https://www.honest-broker.com/p/dont-trust-people-who-talk-like-this
+    note: Ted Gioia on executives who talk about movies in pure business-speak
+    category: rant
+    added: '2026-12-25'
+    title: Don’t Trust People Who Talk Like This
+    author: Ted Gioia
+  - url: https://x86.cx/blog/redanger
+    note: Cracking the signing key on a dead phone platform to make new developer keys
+    category: hacking
+    added: '2026-12-25'
+    title: Hacking the T-Mobile Sidekick, 20 Years Too Late
+  - url: https://newsletter.maartengrootendorst.com/p/a-visual-guide-to-agent-harnesses
+    note: Pi, OpenCode, Hermes and OpenClaw compared in pictures
+    category: ai
+    added: '2026-12-25'
+    title: A Visual Guide to Agent Harnesses
+    author: Maarten Grootendorst
+  - url: https://tenthousandflowertube.substack.com/p/i-used-to-eat-receipt-paper-as-a
+    note: A short memoir about library receipts, the sweet kind
+    category: blog
+    added: '2026-12-25'
+    title: I used to eat receipt paper as a kid
+    author: tubes
+  - url: https://scene.p10node.org/en
+    note: 158 filmmaking techniques, each with a small simulation
+    category: art
+    added: '2026-12-25'
+    title: 'Scene: a handbook of camera angles, shots and film technique'
+  - url: https://labs.iximiuz.com/tutorials/ssh-tunnels
+    note: Local and remote port forwarding, drawn out, with a way to remember the flags
+    category: networking
+    added: '2026-12-25'
+    title: 'A Practical Guide to SSH Tunnels: Local and Remote Port Forwarding'
+    author: Ivan Velichko
+  - url: https://nickalexander.org/attention-really-is-all-you-need.html
+    note: On human attention, from telescreens to soma
+    category: rant
+    added: '2026-12-25'
+    title: Attention (Really) Is All You Need
+    author: Nick Alexander
+  - url: https://mouse.dev/blog/muse-runtime-export/
+    note: Asking an AI for every file it can see, and getting them
+    category: hacking
+    added: '2026-12-25'
+    title: I asked Meta’s Muse for its filesystem and it sent me 6.8 GB
+    author: Peter James
+  - url: https://vickiboykis.com/2026/06/15/running-local-models-is-good-now/
+    note: Agentic coding on a 2022 M2 Mac, no API needed
+    category: llm
+    added: '2026-12-25'
+    title: Running local models is good now
+    author: Vicki Boykis
+  - url: https://karpathy.bearblog.dev/hacker-tube/
+    note: A YouTube made only of videos recommended in Hacker News comments
+    category: web
+    added: '2026-12-25'
+    title: HackerTube
+    author: Andrej Karpathy
+  - url: https://www.brethorsting.com/blog/2026/05/domain-expertise-has-always-been-the-real-moat/
+    note: Writing the code was never the hard part, understanding the domain was
+    category: blog
+    added: '2026-12-25'
+    title: Domain Expertise Has Always Been the Real Moat
+    author: Aaron Brethorst
+  - url: https://martinalderson.com/posts/the-upcoming-ai-margin-collapse-part-1-glm-5-2/
+    note: What a good, cheap open-weights model does to the price of inference
+    category: ai
+    added: '2026-12-25'
+    title: GLM 5.2 and the coming AI margin collapse (part 1)
+    author: Martin Alderson
+  - url: https://jpain.io/god-damn-ai-is-making-me-dumb/
+    note: A developer notices their own writing and coding getting worse
+    category: rant
+    added: '2026-12-25'
+    title: AI is making me dumb
+    author: James Pain
   - url: https://maurycyz.com/projects/mcufont/
     note: Extremely amazing and cool font
     category: art
