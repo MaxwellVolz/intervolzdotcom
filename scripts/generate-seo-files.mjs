@@ -1,8 +1,7 @@
 // Generates robots.txt, sitemap.xml, rss.xml and llms.txt into public/.
 //
-// Runs as `prebuild` so the files are copied into out/ by the export. They must
-// be produced by the build rather than dropped on the server: deploy_blog.sh does
-// `rm -rf` on the web root, so anything hand-placed there dies on the next deploy.
+// Runs as `prebuild` so the files are copied into out/ by the export. The build
+// must produce them: Vercel serves exactly what it built, and they are gitignored.
 import fs from 'node:fs';
 import path from 'node:path';
 import matter from 'gray-matter';
