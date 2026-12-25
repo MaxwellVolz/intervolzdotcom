@@ -11,34 +11,18 @@
 // also what keeps it off the main site's pages, since those get GA from _app.tsx.
 import fs from 'node:fs';
 import path from 'node:path';
+import { SUB_APP_DIRS } from './lib/sub-apps.mjs';
 
 // Mirrors GA_ID in lib/site.ts, which this file cannot import from (.ts).
+// scripts/lib/sub-apps.test.mjs checks that the two match.
 const GA_ID = 'G-D0Q7TRRTCS';
 
 const OUT_DIR = path.join(process.cwd(), 'out');
 
-// Named explicitly rather than discovered by walking out/, because the site's own
-// pages must not be touched: _app.tsx loads GA through next/script, which lands in
-// the JS bundle and not in the HTML, so scanning the markup for the ID finds
-// nothing and would tag every page a second time.
-//
-// This is SUB_APPS from generate-seo-files.mjs plus livinghub, which is kept out of
-// the sitemap as a duplicate of humanitythruhousing but is still reachable, and
-// worth knowing about if anyone lands there. Deliberately absent: admin (an
-// authenticated editing surface, not a page with an audience) and
-// zero-to-webapp-with-claude (a 0s redirect stub, too fast to report anything).
-const SUB_APP_DIRS = [
-  'axisrecall',
-  'crazytaxi',
-  'emdash-observer',
-  'gpane',
-  'humanitythruhousing',
-  'livinghub',
-  'mundi',
-  'sollewitt',
-  'theperfectcircle',
-  'wassuh',
-];
+// SUB_APP_DIRS is named explicitly rather than discovered by walking out/, because
+// the site's own pages must not be touched: _app.tsx loads GA through next/script,
+// which lands in the JS bundle and not in the HTML, so scanning the markup for the
+// ID finds nothing and would tag every page a second time.
 
 const SNIPPET =
   `<script async src="https://www.googletagmanager.com/gtag/js?id=${GA_ID}"></script>` +

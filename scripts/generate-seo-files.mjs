@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import matter from 'gray-matter';
 import { postDay } from './lib/post-date.mjs';
+import { SUB_APPS } from './lib/sub-apps.mjs';
 
 const SITE_URL = 'https://intervolz.com';
 const SITE_NAME = 'intervolz';
@@ -16,21 +17,6 @@ const SITE_DESCRIPTION =
 const ROOT = process.cwd();
 const POSTS_DIR = path.join(ROOT, 'content/posts');
 const PUBLIC_DIR = path.join(ROOT, 'public');
-
-// Standalone apps exported into public/. Indexable portfolio pieces.
-// `livinghub` is deliberately absent: it duplicates `humanitythruhousing`,
-// which is the fuller build (it carries the /cities/ subtree).
-const SUB_APPS = [
-  'axisrecall',
-  'crazytaxi',
-  'emdash-observer',
-  'gpane',
-  'humanitythruhousing',
-  'mundi',
-  'sollewitt',
-  'theperfectcircle',
-  'wassuh',
-];
 
 // Thin, duplicate or JS-only routes. These carry <meta robots=noindex>; keeping
 // them out of the sitemap keeps the two signals consistent.
