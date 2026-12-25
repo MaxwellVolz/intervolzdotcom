@@ -220,20 +220,23 @@ export default function BootSequence({ onComplete, skip }: Props) {
     const handler = () => finish();
     const t = setTimeout(() => {
       window.addEventListener('keydown', handler);
-      window.addEventListener('mousedown', handler);
-      window.addEventListener('touchstart', handler, { passive: true });
     }, 200);
     return () => {
       clearTimeout(t);
       window.removeEventListener('keydown', handler);
-      window.removeEventListener('mousedown', handler);
-      window.removeEventListener('touchstart', handler);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // Dismiss on click, not mousedown/touchstart: finishing mid-gesture unmounts
+  // the overlay before the browser hit-tests the click, which then lands on
+  // whatever homepage link sits underneath. On the element rather than window,
+  // because iOS Safari sends no click for a tap on a div without a handler.
   return (
-    <div className="fixed inset-0 z-50 bg-black text-green-400 font-mono overflow-hidden">
+    <div
+      onClick={finish}
+      className="fixed inset-0 z-50 bg-black text-green-400 font-mono overflow-hidden"
+    >
       <div
         ref={gravRootRef}
         className="absolute inset-0 p-6 md:p-10 text-xs md:text-sm leading-relaxed overflow-auto"
