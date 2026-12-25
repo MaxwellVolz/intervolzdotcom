@@ -53,7 +53,7 @@ const funZoneItems = [
     image_text: 'Axis Recall',
   },
   {
-    url: 'https://wassuh.com',
+    url: '/wassuh',
     preview_image: '/games/wassuh_preview.png',
     image_text: 'Coit Cache',
   },
