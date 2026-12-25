@@ -86,9 +86,10 @@ tag name, sets the spine colour), `added` (orders the shelf, newest first),
 ### Workshop
 
 `/workshop/` shows the 3D-print projects from `~/_art` on an interactive print
-bed (print layer by layer, scrub, explode, recolour, fail on purpose), plus a
+bed (print layer by layer, scrub, explode, recolour), plus a
 shelf, a pegboard of tools and a peg-and-hole fit toy. The homepage has a
-`~/workshop` window between `~/play` and `~/bookshelf` with six of them.
+`~/workshop` window between `~/play` and `~/bookshelf` with six of them, and a
+Workshop tile in `~/play`.
 
 - **Words** live in `lib/workshop.ts`. `status` says only what the project's own
   README can back up; leave it out when the README does not say. Link only pages
@@ -104,6 +105,9 @@ shelf, a pegboard of tools and a peg-and-hole fit toy. The homepage has a
   under the blurb, not as a shelf tile.
 - **Light**: a model listed in `LIGHTS` in the baker gets an LED the page can
   switch on. Coit Tower is first in `PROJECTS`, so the page opens on it, lit.
+- **Bought parts** (LED, lighter, magnets, the Inky board) are marked `ref` or
+  `ghost` in the project's preview and baked as `bought`. They are never printed
+  or recoloured: they slide in once the print is done.
 - `lib/workshopScene.ts` is the three.js side with no React in it. It is loaded
   with a dynamic `import()`, so nothing else on the site pays for it, and it
   stops drawing when scrolled out of view.

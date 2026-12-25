@@ -62,6 +62,10 @@ def stl(folder, name, at=(0, 0, 0)):
 
 
 # A part is (vertices, faces, colour, exploded-view offset).
+class Bought(str):
+    """The colour of something that came from a shop, not off the printer: a lighter, a light, a magnet."""
+
+
 def from_payload(folder, colors, skip=(), only=None, refs=False, pose=None, explode=None, page='preview.html'):
     out = []
     for p in payload(folder, page)['parts']:
@@ -71,7 +75,8 @@ def from_payload(folder, colors, skip=(), only=None, refs=False, pose=None, expl
         v, f = decode(p['mesh'])
         v = put(v, p['poses'][pose] if pose else p['asm'])
         ex = explode(k) if explode else p.get('explode') or (0, 0, 0)
-        out.append((v, f, colors(k, p) if callable(colors) else colors, ex))
+        c = colors(k, p) if callable(colors) else colors
+        out.append((v, f, Bought(c) if p.get('ref') or p.get('ghost') else c, ex))
     return out
 
 
@@ -390,11 +395,12 @@ def bake(slug):
     for v, f, c, e in parts:
         assert len(v) < 65536, slug
         q = np.clip(np.round((v - lo) / step), 0, 65535).astype('<u2')
-        row = {'color': c, 'v': len(blob), 'vn': len(v)}
+        row = {'color': str(c), 'v': len(blob), 'vn': len(v)}
         blob += pad(q.tobytes())
         row |= {'f': len(blob), 'fn': len(f)}
         blob += pad(f.astype('<u2').tobytes())
         if any(e): row['explode'] = [round(float(x), 1) for x in e]
+        if isinstance(c, Bought): row['bought'] = True
         if slug in LIGHTS and c == LED:
             row['led'] = True; lens = float(v[:, 2].max()) - 5
         table.append(row)
@@ -404,6 +410,8 @@ def bake(slug):
     print(f'{slug:24} {len(parts):3} parts {tris:6} tris  {how:9}  {len(blob) // 1024:4} KB  '
           + ' x '.join(f'{x:.0f}' for x in hi - lo) + ' mm', flush=True)
     out = {'size': [round(float(x), 1) for x in hi - lo], 'lo': [round(float(x), 5) for x in lo], 'step': step, 'parts': table}
+    printed = max(float(v[:, 2].max()) for v, _, c, _ in parts if not isinstance(c, Bought))
+    if printed < hi[2] - 0.1: out['printed'] = round(printed, 1)
     if slug in LIGHTS:
         reach, windows = LIGHTS[slug]
         out['light'] = {'lens': round(lens, 1), 'reach': reach} | ({'windows': windows} if windows else {})

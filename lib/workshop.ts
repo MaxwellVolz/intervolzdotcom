@@ -11,6 +11,8 @@ export type Part = {
   fn: number;
   explode?: [number, number, number];
   led?: boolean;
+  /** Came from a shop: never printed, slid in once the print is done. */
+  bought?: boolean;
 };
 
 export type Model = {
@@ -19,6 +21,8 @@ export type Model = {
   lo: [number, number, number];
   step: number;
   parts: Part[];
+  /** Height of the printed parts, when something bought sticks out above. */
+  printed?: number;
   /** Only on models with a bought LED inside. Heights in mm. */
   light?: { lens: number; reach: number; windows?: number };
 };

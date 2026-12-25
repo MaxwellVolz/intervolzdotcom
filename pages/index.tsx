@@ -144,6 +144,11 @@ const ZONES = [
         label: 'Coit Cache',
       },
       { url: '/room', preview: '/games/room_preview.png', label: 'Room' },
+      {
+        url: '/workshop/',
+        preview: '/games/workshop_preview.webp',
+        label: 'Workshop',
+      },
       // { url: '/earth', preview: '/games/earth_preview.png', label: 'Earth' },
     ],
   },

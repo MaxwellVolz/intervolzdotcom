@@ -23,7 +23,7 @@ const LIGHTS: { name: string; color: string }[] = [
 const RAINBOW =
   'conic-gradient(#ff8f7a, #ffd166, #7fd1ae, #7db4f0, #c4a1f0, #ff8f7a)';
 
-type Phase = 'loading' | 'idle' | 'printing' | 'failed' | 'broken';
+type Phase = 'loading' | 'idle' | 'printing' | 'broken';
 
 const button =
   'rounded border border-zinc-700 px-2 py-1 text-emerald-300 transition-colors hover:border-emerald-400 hover:bg-emerald-500/10 focus:outline-none focus-visible:ring-1 focus-visible:ring-emerald-400 disabled:opacity-40 disabled:hover:border-zinc-700 disabled:hover:bg-transparent';
@@ -56,7 +56,6 @@ export default function PrintBed({
         scene.current = createScene(host.current, {
           onProgress: setProgress,
           onDone: () => setPhase('idle'),
-          onFailed: () => setPhase('failed'),
         });
         setReady(true);
       })
@@ -83,10 +82,11 @@ export default function PrintBed({
         setSpread(0);
         scene.current.setSpread(0);
         scene.current.show(model, bin);
-        // A lit model opens finished, with the lamp coming on. The rest print.
-        const still =
-          !!model.light ||
-          window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        // Every model prints itself on arrival, except for people who asked
+        // their computer for less motion.
+        const still = window.matchMedia(
+          '(prefers-reduced-motion: reduce)'
+        ).matches;
         setProgress(still ? 1 : 0);
         setPhase(still ? 'idle' : 'printing');
         if (!still) scene.current.print();
@@ -99,24 +99,23 @@ export default function PrintBed({
     if (ready) scene.current?.setLight(lightOn, lightColor);
   }, [ready, lightOn, lightColor]);
 
-  const layers = layerCount(model.size[2]);
+  const layers = layerCount(model.printed ?? model.size[2]);
   const layer = Math.round(progress * layers);
   const scale = bedScale(model.size);
   const canExplode = model.parts.some((p) => p.explode);
   const live = phase !== 'loading' && phase !== 'broken';
 
-  const print = (fail: boolean) => {
-    trackEvent('workshop_print', { project: slug, fail });
+  const print = () => {
+    trackEvent('workshop_print', { project: slug });
     setSpread(0);
     setProgress(0);
     setPhase('printing');
-    scene.current?.print(fail);
+    scene.current?.print();
   };
 
   const status = {
     loading: 'heating bed...',
     broken: 'printer offline. here is a photo instead.',
-    failed: `print failed at layer ${layer}. That was plastic. Now it is modern art.`,
     printing: `printing ${slug}`,
     idle:
       progress < 1
@@ -150,12 +149,7 @@ export default function PrintBed({
           className="pointer-events-none absolute left-3 top-2 text-xs text-zinc-400"
           aria-live="polite"
         >
-          <span
-            className={phase === 'failed' ? 'text-red-400' : 'text-emerald-400'}
-          >
-            ▸
-          </span>{' '}
-          {status}
+          <span className="text-emerald-400">▸</span> {status}
         </p>
         {live && (
           <p className="pointer-events-none absolute bottom-2 right-3 text-right text-xs text-zinc-500">
@@ -198,7 +192,7 @@ export default function PrintBed({
               disabled={!live || phase === 'printing'}
               onChange={(e) => {
                 const t = Number(e.target.value) / 100;
-                if (progress < 1 || phase === 'failed') {
+                if (progress < 1) {
                   setProgress(1);
                   setPhase('idle');
                   scene.current?.scrub(1);
@@ -215,18 +209,9 @@ export default function PrintBed({
             type="button"
             className={button}
             disabled={!live}
-            onClick={() => print(false)}
+            onClick={print}
           >
-            $ print {phase === 'failed' ? '--again' : ''}
-          </button>
-          <button
-            type="button"
-            className={`${button} text-zinc-400`}
-            disabled={!live}
-            onClick={() => print(true)}
-            title="What could go wrong?"
-          >
-            $ print --skip-leveling
+            $ print --again
           </button>
           <span
             className="ml-auto flex items-center gap-1.5"

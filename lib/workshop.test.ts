@@ -42,6 +42,20 @@ describe('projects and baked models', () => {
     }
   });
 
+  it('never prints what was bought', () => {
+    const bought = (slug: string) =>
+      models[slug].parts.filter((p) => p.bought).length;
+    assert.equal(bought('coit-tower'), 1);
+    for (const v of ALL_VERSIONS.filter((v) => /^balisong/.test(v.slug))) {
+      assert.ok(bought(v.slug) >= 3); // the lighter, its hood and its lever
+      assert.ok(models[v.slug].printed! < models[v.slug].size[2] - 20);
+    }
+    for (const m of Object.values(models)) {
+      assert.ok(m.parts.some((p) => !p.bought));
+      for (const p of m.parts) if (p.led) assert.ok(p.bought);
+    }
+  });
+
   for (const [slug, model] of Object.entries(models)) {
     it(`${slug}.bin matches its part table`, () => {
       const buf = fs.readFileSync(`public/workshop/${slug}.bin`);

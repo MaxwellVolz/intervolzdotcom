@@ -6,16 +6,14 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { toCreasedNormals } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { BED_MM, bedScale, type Model } from './workshop.ts';
 
-const PRINT_SECONDS = 9;
-const TANGLE_SECONDS = 3.2;
-const FAIL_AT = 0.38;
+const PRINT_SECONDS = 3;
+const FIT_SECONDS = 0.7;
 const DONE = 1e6;
 
 export type SceneEvents = {
   /** 0 to 1 while printing or scrubbing. */
   onProgress: (p: number) => void;
   onDone: () => void;
-  onFailed: () => void;
 };
 
 // A soft round falloff, drawn once: cheaper than a bloom pass and enough here.
@@ -179,11 +177,13 @@ export function createScene(host: HTMLElement, events: SceneEvents) {
     ghost: THREE.Mesh;
     color: string;
     led: boolean;
+    bought: boolean;
     move: THREE.Vector3;
   };
   let group: THREE.Group | null = null;
   let placed: Placed[] = [];
   let height = 1;
+  let printed = 1; // height of the parts that come off the printer
   let radius = 100;
   let headSize = 1;
   let sink = 0; // how far the lowest part drops, so the rest can lift instead
@@ -191,7 +191,6 @@ export function createScene(host: HTMLElement, events: SceneEvents) {
   let swayAt = 0;
   // Points on the model sorted by height, for the nozzle to chase.
   let trail: Float32Array = new Float32Array(0);
-  let tangle: THREE.Mesh | null = null;
   let filament: string | null = null;
   let spread = 0;
   let fixture: { lens: number; reach: number; windows?: number } | null = null;
@@ -200,21 +199,11 @@ export function createScene(host: HTMLElement, events: SceneEvents) {
   let party = false;
   let modelScale = 1;
 
-  let mode: 'idle' | 'printing' | 'tangling' = 'idle';
+  let mode: 'idle' | 'printing' = 'idle';
   let progress = 1;
-  let failing = false;
-  let tangleAt = 0;
-
-  function clearTangle() {
-    if (!tangle) return;
-    world.remove(tangle);
-    tangle.geometry.dispose();
-    (tangle.material as THREE.Material).dispose();
-    tangle = null;
-  }
+  let fitted = 1; // 0 to 1, the bought parts sliding in after a print
 
   function clearModel() {
-    clearTangle();
     for (const p of placed) {
       p.mesh.geometry.dispose();
       p.mesh.material.dispose();
@@ -240,7 +229,7 @@ export function createScene(host: HTMLElement, events: SceneEvents) {
         xyz[i] = model.lo[i % 3] + q[i] * model.step;
       }
       const stride = Math.max(1, Math.floor(p.vn / 400));
-      for (let i = 0; i < p.vn; i += stride) {
+      for (let i = 0; i < p.vn && !p.bought; i += stride) {
         points.push([xyz[i * 3], xyz[i * 3 + 1], xyz[i * 3 + 2]]);
       }
       const raw = new THREE.BufferGeometry();
@@ -252,7 +241,7 @@ export function createScene(host: HTMLElement, events: SceneEvents) {
       raw.dispose();
       const mesh = new THREE.Mesh(
         geometry,
-        plastic((!p.led && filament) || p.color)
+        plastic((!p.bought && filament) || p.color)
       );
       const ghost = new THREE.Mesh(geometry, ghostMaterial);
       mesh.castShadow = !p.led; // the lens would shade its own light
@@ -263,6 +252,7 @@ export function createScene(host: HTMLElement, events: SceneEvents) {
         ghost,
         color: p.color,
         led: !!p.led,
+        bought: !!p.bought,
         move: new THREE.Vector3(...(p.explode ?? [0, 0, 0])),
       });
     }
@@ -270,6 +260,7 @@ export function createScene(host: HTMLElement, events: SceneEvents) {
     points.sort((a, b) => a[2] - b[2]);
     trail = new Float32Array(points.flat().map((x) => x * scale));
     height = model.size[2] * scale;
+    printed = (model.printed ?? model.size[2]) * scale;
     const drops = placed.map((p) => p.move.z);
     sink = Math.max(0, -Math.min(...drops)) * scale;
     rise = Math.max(0, ...drops) * scale + sink;
@@ -290,6 +281,7 @@ export function createScene(host: HTMLElement, events: SceneEvents) {
       .multiplyScalar(distance())
       .add(controls.target);
     controls.update();
+    fitted = 1;
     setSpread(spread);
     finish();
   }
@@ -316,8 +308,15 @@ export function createScene(host: HTMLElement, events: SceneEvents) {
     if (group) group.position.z = t * sink;
     renderer.shadowMap.needsUpdate = true;
     reframe();
+    place();
+  }
+
+  function place() {
+    const away = (1 - fitted) ** 3;
     for (const p of placed) {
-      p.mesh.position.copy(p.move).multiplyScalar(t);
+      // Bought parts go in the way they come out, unless that is through the bed.
+      const late = p.bought && !p.led && p.move.z >= 0 ? away : 0;
+      p.mesh.position.copy(p.move).multiplyScalar(Math.max(spread, late));
       p.ghost.position.copy(p.mesh.position);
     }
   }
@@ -325,15 +324,18 @@ export function createScene(host: HTMLElement, events: SceneEvents) {
   function setFilament(color: string | null) {
     filament = color;
     for (const p of placed) {
-      if (!p.led) p.mesh.material.color.set(color ?? p.color);
+      if (!p.bought) p.mesh.material.color.set(color ?? p.color);
     }
   }
 
   function setProgress(p: number) {
     progress = THREE.MathUtils.clamp(p, 0, 1);
     const whole = progress >= 1;
-    cut.value = whole ? DONE : Math.max(0.02, progress * height);
-    for (const x of placed) x.ghost.visible = !whole;
+    cut.value = whole ? DONE : Math.max(0.02, progress * printed);
+    for (const x of placed) {
+      x.ghost.visible = !whole && !x.bought;
+      x.mesh.visible = whole || !x.bought;
+    }
     head.visible = rail.visible = !whole;
     if (!whole) aim(performance.now() / 1000);
   }
@@ -343,7 +345,7 @@ export function createScene(host: HTMLElement, events: SceneEvents) {
   function aim(t: number) {
     const n = trail.length / 3;
     if (!n) return;
-    const z = progress * height;
+    const z = progress * printed;
     let lo = 0;
     let hi = n;
     while (lo < hi) {
@@ -367,24 +369,22 @@ export function createScene(host: HTMLElement, events: SceneEvents) {
 
   function finish() {
     mode = 'idle';
-    failing = false;
     glow.value = 0;
     setProgress(1);
   }
 
-  function print(fail = false) {
-    clearTangle();
+  function print() {
+    fitted = 1;
     setSpread(0);
-    failing = fail;
     mode = 'printing';
     glow.value = 1.6;
     setProgress(0);
   }
 
   function scrub(p: number) {
-    clearTangle();
+    fitted = 1;
+    place();
     mode = 'idle';
-    failing = false;
     glow.value = p < 1 ? 0.8 : 0;
     setProgress(p);
   }
@@ -428,42 +428,6 @@ export function createScene(host: HTMLElement, events: SceneEvents) {
     halo.material.opacity = p * 0.42;
   }
 
-  // What happens when the first layer lets go.
-  function spaghetti() {
-    const pts: THREE.Vector3[] = [];
-    const p = head.position.clone();
-    let heading = Math.random() * 7;
-    let turn = 0;
-    for (let i = 0; i < 420; i++) {
-      turn = turn * 0.9 + (Math.random() - 0.5) * 0.5;
-      heading += turn;
-      const pull = Math.hypot(p.x, p.y) > 55 ? 0.12 : 0;
-      p.x += Math.cos(heading) * 5 - p.x * pull;
-      p.y += Math.sin(heading) * 5 - p.y * pull;
-      const pile = (i / 420) * 34 * Math.exp(-Math.hypot(p.x, p.y) / 60);
-      p.z += (1.2 + pile + Math.random() * 9 - p.z) * 0.22;
-      pts.push(p.clone());
-    }
-    const geometry = new THREE.TubeGeometry(
-      new THREE.CatmullRomCurve3(pts),
-      1600,
-      0.85,
-      5
-    );
-    geometry.setDrawRange(0, 0);
-    tangle = new THREE.Mesh(
-      geometry,
-      new THREE.MeshStandardMaterial({
-        color: placed[0]?.mesh.material.color ?? '#ff7a45',
-        roughness: 0.55,
-      })
-    );
-    tangle.userData.path = pts;
-    world.add(tangle);
-    mode = 'tangling';
-    tangleAt = 0;
-  }
-
   /* --------------------------------------------------------------- loop */
   let last = 0;
   let raf = 0;
@@ -475,30 +439,19 @@ export function createScene(host: HTMLElement, events: SceneEvents) {
     last = ms;
     if (mode === 'printing') {
       setProgress(progress + dt / PRINT_SECONDS);
-      if (failing && progress >= FAIL_AT) {
-        failing = false;
-        glow.value = 0;
-        spaghetti();
-      } else if (progress >= 1) {
+      if (progress >= 1) {
         finish();
+        fitted = 0;
+        place();
         events.onProgress(1);
         events.onDone();
       } else {
         events.onProgress(progress);
       }
-    } else if (mode === 'tangling' && tangle) {
-      tangleAt = Math.min(1, tangleAt + dt / TANGLE_SECONDS);
-      const g = tangle.geometry;
-      g.setDrawRange(0, Math.floor((g.index!.count / 3) * tangleAt) * 3);
-      const path = tangle.userData.path as THREE.Vector3[];
-      const at =
-        path[Math.min(path.length - 1, Math.floor(tangleAt * path.length))];
-      head.position.set(at.x, at.y, Math.max(at.z, progress * height));
-      rail.position.set(0, at.y, head.position.z + 13.5 * headSize);
-      if (tangleAt >= 1) {
-        mode = 'idle';
-        events.onFailed();
-      }
+    } else if (fitted < 1) {
+      fitted = Math.min(1, fitted + dt / FIT_SECONDS);
+      place();
+      renderer.shadowMap.needsUpdate = true;
     }
     shine(dt, ms / 1000);
     // Sway instead of spinning: a row of dolls seen end-on is one doll.
