@@ -268,6 +268,10 @@ p img {
     --step: 11px;
   }
 }
+.bookshelf[hidden],
+.booklist[hidden] {
+  display: none;
+}
 .bookshelf > li {
   display: flex;
   align-items: flex-end;
@@ -438,6 +442,41 @@ p img {
   flex: none;
   margin-left: 14px;
   filter: drop-shadow(3px 1px 3px rgba(0, 0, 0, 0.55));
+}
+
+/* The list view: one roomy, fully clickable row per book. */
+.booklist {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid #27272a;
+}
+.booklist__row {
+  position: relative;
+  padding: 0.875rem 0.75rem 0.875rem 1rem;
+  border-bottom: 1px solid #27272a;
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+.booklist__row:hover {
+  background: rgba(255, 255, 255, 0.04);
+}
+.booklist__link {
+  font-size: 1rem;
+  line-height: 1.4;
+  font-weight: 600;
+  color: #6ee7b7;
+}
+.booklist__link::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+.booklist__link:focus-visible {
+  outline: none;
+}
+.booklist__link:focus-visible::after {
+  outline: 2px solid #34d399;
+  outline-offset: -2px;
 }
 
 .bookshelf > li.bookshelf__tip {

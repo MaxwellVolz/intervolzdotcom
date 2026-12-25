@@ -12,7 +12,7 @@ export async function getStaticProps() {
 
 // 150 to 160 characters, checked by the SEO script's convention for posts.
 const DESCRIPTION =
-  'Articles and blog posts worth reading, shelved as I find them. Spines are coloured by topic, notes appear on hover, and the full list sits under the shelves.';
+  'Articles and blog posts worth reading, shelved as I find them. Browse the spines, coloured by topic, or switch to a plain list with every description.';
 
 export default function BookshelfPage({ books }: { books: Book[] }) {
   // The homepage paints the page edges this colour too; match it so the two
@@ -33,11 +33,7 @@ export default function BookshelfPage({ books }: { books: Book[] }) {
       <Seo path="/bookshelf/" title="Bookshelf" description={DESCRIPTION} />
       <main className="max-w-4xl mx-auto px-2 py-6 sm:px-4 sm:py-10">
         <TerminalWindow title="mvolz@intervolz: ~/bookshelf">
-          <h1 className="text-emerald-400 mb-1">$ ls ~/bookshelf/ --spines</h1>
-          <p className="text-zinc-500 text-xs mb-4">
-            {books.length} things read - hover for notes
-          </p>
-          <Bookshelf books={books} />
+          <Bookshelf books={books} heading="h1" />
         </TerminalWindow>
 
         <div className="mt-8 text-center text-xs text-zinc-600 font-mono">

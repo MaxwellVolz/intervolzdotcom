@@ -427,14 +427,9 @@ export default function V2Home({
     return (
       <div className="mt-8">
         <TerminalWindow title="mvolz@intervolz: ~/bookshelf">
-          <p className="text-emerald-400 mb-1">$ ls ~/bookshelf/ --spines</p>
-          <p className="text-zinc-500 text-xs mb-4">
-            {books.length} things read - hover for notes
-          </p>
           <Bookshelf
             books={books}
             limit={BOOKSHELF_HOME_LIMIT}
-            showList={false}
           />
           <Link
             href="/bookshelf"
