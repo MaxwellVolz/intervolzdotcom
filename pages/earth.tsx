@@ -306,6 +306,9 @@ export default function EarthScene() {
 
     return () => {
       renderer?.dispose();
+      // lil-gui attaches itself to document.body, not to the mount node.
+      gui?.destroy();
+      orbitControls?.dispose();
       window.removeEventListener('resize', onWindowResize);
       rendererManager.domElement.removeEventListener(
         'pointerdown',
