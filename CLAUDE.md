@@ -99,6 +99,11 @@ shelf, a pegboard of tools and a peg-and-hole fit toy. The homepage has a
   viewing and are not printable files.
 - **Adding a project**: a recipe in the baker, an entry in `PROJECTS`, then
   `npm test`, which checks that the two lists and the binary files agree.
+- **Versions**: old or sibling models of one project go in its `versions` list,
+  the project's own slug first. Each has its own recipe and shows as a button
+  under the blurb, not as a shelf tile.
+- **Light**: a model listed in `LIGHTS` in the baker gets an LED the page can
+  switch on. Coit Tower is first in `PROJECTS`, so the page opens on it, lit.
 - `lib/workshopScene.ts` is the three.js side with no React in it. It is loaded
   with a dynamic `import()`, so nothing else on the site pays for it, and it
   stops drawing when scrolled out of view.

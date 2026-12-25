@@ -4,10 +4,12 @@ import fs from 'node:fs';
 import {
   BED_MM,
   FITS,
+  ALL_VERSIONS,
   PROJECTS,
   bedScale,
   fitFor,
   layerCount,
+  projectOf,
   type Model,
 } from './workshop.ts';
 
@@ -17,9 +19,27 @@ const models: Record<string, Model> = JSON.parse(
 
 describe('projects and baked models', () => {
   it('list the same slugs, each once', () => {
-    const slugs = PROJECTS.map((p) => p.slug);
+    const slugs = ALL_VERSIONS.map((v) => v.slug);
     assert.equal(new Set(slugs).size, slugs.length);
     assert.deepEqual([...slugs].sort(), Object.keys(models).sort());
+  });
+
+  it('versions start with the project itself and lead back to it', () => {
+    for (const p of PROJECTS) {
+      assert.equal(p.versions?.[0].slug ?? p.slug, p.slug);
+      for (const v of p.versions ?? []) assert.equal(projectOf(v.slug), p);
+    }
+    assert.equal(projectOf('onix'), undefined);
+  });
+
+  it('a model with a light has an LED to switch on', () => {
+    assert.ok(models['coit-tower'].light?.windows);
+    for (const m of Object.values(models)) {
+      assert.equal(
+        !!m.light,
+        m.parts.some((p) => p.led)
+      );
+    }
   });
 
   for (const [slug, model] of Object.entries(models)) {

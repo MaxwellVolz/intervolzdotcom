@@ -451,12 +451,12 @@ export default function V2Home({
   // ~/workshop: a few prints off the shelf. Each tile opens /workshop/ with that
   // project already on the bed.
   const WORKSHOP_HOME = [
+    'coit-tower',
+    'balisong-sfog',
     'nesting-dudes',
     'matchbook-press',
     'curb-club',
-    'transamerica',
     'bings-cigarettes',
-    'rub-club',
   ];
   const renderWorkshop = () => (
     <div className="mt-8">

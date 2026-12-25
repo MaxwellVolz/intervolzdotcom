@@ -18,7 +18,23 @@ export type SceneEvents = {
   onFailed: () => void;
 };
 
+// A soft round falloff, drawn once: cheaper than a bloom pass and enough here.
+function glowTexture() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 128;
+  const g = c.getContext('2d')!;
+  const r = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+  r.addColorStop(0, 'rgba(255,255,255,0.9)');
+  r.addColorStop(0.18, 'rgba(255,255,255,0.35)');
+  r.addColorStop(0.5, 'rgba(255,255,255,0.08)');
+  r.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = r;
+  g.fillRect(0, 0, 128, 128);
+  return new THREE.CanvasTexture(c);
+}
+
 export function createScene(host: HTMLElement, events: SceneEvents) {
+  const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.domElement.style.display = 'block';
@@ -34,12 +50,12 @@ export function createScene(host: HTMLElement, events: SceneEvents) {
   // Sideways drags turn the model, up and down still scrolls a phone.
   renderer.domElement.style.touchAction = 'pan-y';
 
-  scene.add(new THREE.HemisphereLight('#ffffff', '#3b3b46', 1.5));
+  const sky = new THREE.HemisphereLight('#ffffff', '#3b3b46', 1.5);
   const key = new THREE.DirectionalLight('#fff4e4', 2.4);
   key.position.set(-160, 320, 240);
   const rim = new THREE.DirectionalLight('#7ef0c8', 0.9);
   rim.position.set(240, 90, -220);
-  scene.add(key, rim);
+  scene.add(sky, key, rim);
 
   const world = new THREE.Group();
   world.rotation.x = -Math.PI / 2;
@@ -80,11 +96,41 @@ export function createScene(host: HTMLElement, events: SceneEvents) {
   rail.rotation.z = Math.PI / 2;
   world.add(head, rail);
 
+  /* -------------------------------------------------------------- light */
+  // The LED in the ornaments. Coit Tower is open from the base to the arcade,
+  // so its lamp sits behind the windows and casts their real shadows on the
+  // bed; the shadow map is only redrawn when something moves.
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.autoUpdate = false;
+  const lamp = new THREE.PointLight('#ffb45e', 0, 0, 1);
+  lamp.castShadow = true;
+  lamp.shadow.mapSize.set(1024, 1024);
+  lamp.shadow.camera.near = 2;
+  lamp.shadow.camera.far = 420;
+  lamp.shadow.bias = -0.004;
+  lamp.shadow.radius = 3;
+  const halo = new THREE.Sprite(
+    new THREE.SpriteMaterial({
+      map: glowTexture(),
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      transparent: true,
+      opacity: 0,
+    })
+  );
+  world.add(lamp, halo);
+  plate.receiveShadow = true;
+
   /* -------------------------------------------------------------- model */
   // One pair of uniforms for every part: the height printed so far, and how
   // brightly the newest layer glows.
   const cut = { value: DONE };
   const glow = { value: 0 };
+  // How lit the plastic is, in what colour, from what height, fading over how far.
+  const lit = { value: 0 };
+  const tint = { value: new THREE.Color('#ffb45e') };
+  const lens = { value: new THREE.Vector2(0, 1) };
 
   function plastic(color: string, ghost = false) {
     const m = new THREE.MeshStandardMaterial({
@@ -98,6 +144,9 @@ export function createScene(host: HTMLElement, events: SceneEvents) {
     m.onBeforeCompile = (s) => {
       s.uniforms.uCut = cut;
       s.uniforms.uGlow = glow;
+      s.uniforms.uLit = lit;
+      s.uniforms.uTint = tint;
+      s.uniforms.uLens = lens;
       s.vertexShader = s.vertexShader
         .replace('#include <common>', '#include <common>\nvarying float vH;')
         .replace(
@@ -107,7 +156,7 @@ export function createScene(host: HTMLElement, events: SceneEvents) {
       s.fragmentShader = s.fragmentShader
         .replace(
           '#include <common>',
-          '#include <common>\nvarying float vH;\nuniform float uCut;\nuniform float uGlow;'
+          '#include <common>\nvarying float vH;\nuniform float uCut;\nuniform float uGlow;\nuniform float uLit;\nuniform vec3 uTint;\nuniform vec2 uLens;'
         )
         .replace(
           '#include <clipping_planes_fragment>',
@@ -117,7 +166,7 @@ export function createScene(host: HTMLElement, events: SceneEvents) {
           '#include <emissivemap_fragment>',
           ghost
             ? '#include <emissivemap_fragment>'
-            : '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vec3(1.0, 0.42, 0.08) * uGlow * smoothstep(uCut - 1.6, uCut, vH);'
+            : '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vec3(1.0, 0.42, 0.08) * uGlow * smoothstep(uCut - 1.6, uCut, vH);\ntotalEmissiveRadiance += uTint * uLit * exp(-abs(vH - uLens.x) / uLens.y);'
         );
     };
     m.customProgramCacheKey = () => (ghost ? 'ghost' : 'plastic');
@@ -129,6 +178,7 @@ export function createScene(host: HTMLElement, events: SceneEvents) {
     mesh: THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>;
     ghost: THREE.Mesh;
     color: string;
+    led: boolean;
     move: THREE.Vector3;
   };
   let group: THREE.Group | null = null;
@@ -144,6 +194,11 @@ export function createScene(host: HTMLElement, events: SceneEvents) {
   let tangle: THREE.Mesh | null = null;
   let filament: string | null = null;
   let spread = 0;
+  let fixture: { lens: number; reach: number; windows?: number } | null = null;
+  let wanted = true; // the switch
+  let power = 0; // 0 to 1, chasing the switch
+  let party = false;
+  let modelScale = 1;
 
   let mode: 'idle' | 'printing' | 'tangling' = 'idle';
   let progress = 1;
@@ -175,6 +230,9 @@ export function createScene(host: HTMLElement, events: SceneEvents) {
     const points: number[][] = [];
     group = new THREE.Group();
     group.scale.setScalar(scale);
+    modelScale = scale;
+    fixture = model.light ?? null;
+    power = 0;
     for (const p of model.parts) {
       const q = new Uint16Array(bin, p.v, p.vn * 3);
       const xyz = new Float32Array(q.length);
@@ -192,13 +250,19 @@ export function createScene(host: HTMLElement, events: SceneEvents) {
       );
       const geometry = toCreasedNormals(raw, 0.66);
       raw.dispose();
-      const mesh = new THREE.Mesh(geometry, plastic(filament ?? p.color));
+      const mesh = new THREE.Mesh(
+        geometry,
+        plastic((!p.led && filament) || p.color)
+      );
       const ghost = new THREE.Mesh(geometry, ghostMaterial);
+      mesh.castShadow = !p.led; // the lens would shade its own light
+      mesh.receiveShadow = true;
       group.add(mesh, ghost);
       placed.push({
         mesh,
         ghost,
         color: p.color,
+        led: !!p.led,
         move: new THREE.Vector3(...(p.explode ?? [0, 0, 0])),
       });
     }
@@ -250,6 +314,7 @@ export function createScene(host: HTMLElement, events: SceneEvents) {
   function setSpread(t: number) {
     spread = t;
     if (group) group.position.z = t * sink;
+    renderer.shadowMap.needsUpdate = true;
     reframe();
     for (const p of placed) {
       p.mesh.position.copy(p.move).multiplyScalar(t);
@@ -259,7 +324,9 @@ export function createScene(host: HTMLElement, events: SceneEvents) {
 
   function setFilament(color: string | null) {
     filament = color;
-    for (const p of placed) p.mesh.material.color.set(color ?? p.color);
+    for (const p of placed) {
+      if (!p.led) p.mesh.material.color.set(color ?? p.color);
+    }
   }
 
   function setProgress(p: number) {
@@ -320,6 +387,45 @@ export function createScene(host: HTMLElement, events: SceneEvents) {
     failing = false;
     glow.value = p < 1 ? 0.8 : 0;
     setProgress(p);
+  }
+
+  function setLight(on: boolean, color: string) {
+    wanted = on;
+    party = color === 'party';
+    if (!party) tint.value.set(color);
+  }
+
+  // The room dims as the lamp comes up. Pulled apart, the LED leaves the tower
+  // and lights only itself and what is next to it.
+  function shine(dt: number, t: number) {
+    const on = fixture && wanted && mode === 'idle' && progress >= 1 ? 1 : 0;
+    power += (on - power) * Math.min(1, dt * (on ? 2.6 : 6));
+    if (Math.abs(on - power) < 0.002) power = on;
+    if (party) tint.value.setHSL((t * 0.12) % 1, 0.85, 0.6);
+    // A loose battery contact, just for the first moment.
+    const flicker =
+      !still && on && power < 0.75 && Math.sin(t * 61) > 0.35 ? 0.25 : 1;
+    const p = power * flicker;
+    const inside = 1 - Math.min(1, spread * 4);
+    sky.intensity = 1.5 - 1.32 * power;
+    key.intensity = 2.4 - 2.2 * power;
+    rim.intensity = 0.9 - 0.6 * power;
+    lamp.visible = halo.visible = p > 0;
+    if (!fixture) return;
+    const led = placed.find((x) => x.led)!;
+    led.mesh.material.emissive.copy(tint.value).multiplyScalar(p * 1.6);
+    const loose = (fixture.lens + led.move.z * spread) * modelScale;
+    const home = (fixture.windows ?? fixture.lens) * modelScale;
+    const z = loose + (home - loose) * inside + spread * sink;
+    lens.value.set(fixture.lens * modelScale, fixture.reach * modelScale);
+    lit.value = p * inside * 0.55;
+    lamp.position.set(0, 0, z);
+    lamp.color.copy(tint.value);
+    lamp.intensity = p * (fixture.windows ? 260 : 90);
+    halo.position.set(0, 0, z);
+    halo.scale.setScalar(height * (fixture.windows ? 1.25 : 0.95));
+    halo.material.color.copy(tint.value);
+    halo.material.opacity = p * 0.42;
   }
 
   // What happens when the first layer lets go.
@@ -394,6 +500,7 @@ export function createScene(host: HTMLElement, events: SceneEvents) {
         events.onFailed();
       }
     }
+    shine(dt, ms / 1000);
     // Sway instead of spinning: a row of dolls seen end-on is one doll.
     if (controls.autoRotate) {
       swayAt += dt;
@@ -428,7 +535,6 @@ export function createScene(host: HTMLElement, events: SceneEvents) {
   const seen = new IntersectionObserver(([e]) => run(e.isIntersecting));
   seen.observe(host);
 
-  const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   controls.autoRotate = !still;
   const stopSpin = () => {
     controls.autoRotate = false;
@@ -443,6 +549,7 @@ export function createScene(host: HTMLElement, events: SceneEvents) {
     scrub,
     setFilament,
     setSpread,
+    setLight,
     dispose() {
       run(false);
       seen.disconnect();
@@ -455,6 +562,9 @@ export function createScene(host: HTMLElement, events: SceneEvents) {
         m.geometry?.dispose();
         if (m.material) (m.material as THREE.Material).dispose();
       });
+      halo.material.map?.dispose();
+      halo.material.dispose();
+      lamp.dispose();
       renderer.dispose();
       renderer.domElement.remove();
     },

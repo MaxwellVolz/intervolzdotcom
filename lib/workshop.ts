@@ -10,6 +10,7 @@ export type Part = {
   f: number;
   fn: number;
   explode?: [number, number, number];
+  led?: boolean;
 };
 
 export type Model = {
@@ -18,10 +19,15 @@ export type Model = {
   lo: [number, number, number];
   step: number;
   parts: Part[];
+  /** Only on models with a bought LED inside. Heights in mm. */
+  light?: { lens: number; reach: number; windows?: number };
 };
 
 // What the project's own README can back up, not what looks good on a shelf.
 export type Status = 'printed' | 'test prints' | 'not printed yet';
+
+/** Another model of the same thing. The first one listed is the project itself. */
+export type Version = { slug: string; name: string; note?: string };
 
 export type Project = {
   slug: string;
@@ -35,11 +41,11 @@ export type Project = {
   lesson?: string;
   /** Only links that are already public. */
   url?: string;
+  versions?: Version[];
 };
 
 export const GROUPS = {
   toys: 'toys',
-  stamps: 'stamps',
   desk: 'desk',
   pocket: 'pocket',
   ornaments: 'ornaments',
@@ -47,6 +53,75 @@ export const GROUPS = {
 export type GroupKey = keyof typeof GROUPS;
 
 export const PROJECTS: Project[] = [
+  {
+    slug: 'coit-tower',
+    title: 'Coit Tower Ornament',
+    group: 'ornaments',
+    blurb:
+      'Five inches of Coit Tower for the tree. It is hollow all the way up, so one mini LED in the base lights the windows at the top.',
+    material: 'PLA + PETG + LED',
+    status: 'not printed yet',
+    lesson:
+      'It started as a two-piece container with an upside-down lid. Now the crown is fused on, right way up. The glow here is a simulation.',
+  },
+  {
+    slug: 'balisong-lighter',
+    title: 'Balisong Lighter',
+    group: 'pocket',
+    blurb:
+      'A butterfly-knife holder where the blade is a BIC. It flips out of two engraved handles on printed snap-in pins.',
+    material: 'PLA + PETG + TPU',
+    status: 'not printed yet',
+    versions: [
+      {
+        slug: 'balisong-lighter',
+        name: 'v2 Classic',
+        note: 'For the big BIC, with a latch and a side slider that lights it shut.',
+      },
+      {
+        slug: 'balisong-lighter-mini',
+        name: 'v2 Mini',
+        note: 'The same thing for a BIC Mini.',
+      },
+      {
+        slug: 'balisong-lighter-v1',
+        name: 'v1 Classic',
+        note: 'Before the latch and the slider.',
+      },
+      {
+        slug: 'balisong-lighter-v1-mini',
+        name: 'v1 Mini',
+        note: 'The first small one.',
+      },
+    ],
+  },
+  {
+    slug: 'balisong-sfog',
+    title: 'SFOG Balisong',
+    group: 'pocket',
+    blurb:
+      'The BIC Mini version for San Francisco: SFOG down the edges, and North Beach flowing over the handles. Magnets in the tips hold it shut.',
+    material: 'PLA + magnets',
+    status: 'not printed yet',
+    url: 'https://claude.ai/artifact/GCeSxA7q4a2X5m9Duvx8JE',
+    versions: [
+      {
+        slug: 'balisong-sfog',
+        name: 'v3',
+        note: 'Lettering that swells and shrinks with the flow.',
+      },
+      {
+        slug: 'balisong-sfog-v2',
+        name: 'v2',
+        note: 'Smaller lettering in three bands.',
+      },
+      {
+        slug: 'balisong-sfog-v1',
+        name: 'v1',
+        note: 'Straight rows, no magnets.',
+      },
+    ],
+  },
   {
     slug: 'nesting-dudes',
     title: 'Nesting Dudes',
@@ -64,26 +139,17 @@ export const PROJECTS: Project[] = [
     title: 'Curb Club',
     group: 'toys',
     blurb:
-      'One of five nesting crews in 90s street style. Biggest to smallest: Dozer, Moss, Mumbles, Static and Crumb.',
+      'A nesting crew that skates. Biggest to smallest: Dozer, Moss, Mumbles, Static and Crumb.',
     material: 'PLA + paint',
     status: 'not printed yet',
   },
   {
     slug: 'matchbook-press',
     title: 'Matchbook Press',
-    group: 'stamps',
+    group: 'desk',
     blurb:
       'A three-colour rotary stamp press for matchbooks. Crank the drum to the next colour, pull the lever, repeat. No hardware at all.',
     material: 'PLA + PETG springs',
-    status: 'not printed yet',
-  },
-  {
-    slug: 'balisong-lighter',
-    title: 'Balisong Lighter',
-    group: 'pocket',
-    blurb:
-      'A butterfly-knife holder where the blade is a BIC. It flips out of two engraved handles on printed snap-in pins.',
-    material: 'PLA + PETG + TPU',
     status: 'not printed yet',
   },
   {
@@ -97,6 +163,52 @@ export const PROJECTS: Project[] = [
     lesson:
       'Eight versions so far. The lid on v5 snapped along its layer lines, and the clasp on v7 was too short to bend.',
     url: 'https://bings-cigarettes.vercel.app',
+    versions: [
+      {
+        slug: 'bings-cigarettes',
+        name: 'v8',
+        note: 'Two hidden catches inside a collar. Just lift the lid.',
+      },
+      {
+        slug: 'bings-cigarettes-v7',
+        name: 'v7',
+        note: 'A clasp on the front. Too short to bend, so pushing it did nothing.',
+      },
+      {
+        slug: 'bings-cigarettes-v6',
+        name: 'v6',
+        note: 'A lip all round and a ramped catch.',
+      },
+      {
+        slug: 'bings-cigarettes-v5',
+        name: 'v5',
+        note: 'Locked shut so well that the lid snapped.',
+      },
+      {
+        slug: 'bings-cigarettes-v4',
+        name: 'v4',
+        note: 'The seam is scalloped like the hem of his ghost.',
+      },
+      {
+        slug: 'bings-cigarettes-v3',
+        name: 'v3',
+        note: 'The first one with a hinge.',
+      },
+      {
+        slug: 'bings-cigarettes-v1',
+        name: 'v1',
+        note: 'Two pieces, and the cap slides off.',
+      },
+    ],
+  },
+  {
+    slug: 'the-block',
+    title: 'The Block',
+    group: 'toys',
+    blurb:
+      'Sunday on the block. Biggest to smallest: Don Chuy, Papa Ray, Lalo, Vero and Memo.',
+    material: 'PLA + paint',
+    status: 'not printed yet',
   },
   {
     slug: 'transamerica',
@@ -108,14 +220,35 @@ export const PROJECTS: Project[] = [
     status: 'test prints',
     lesson:
       'The tower was easy. The clip that holds the light is on its sixth design.',
+    versions: [
+      {
+        slug: 'transamerica',
+        name: 'v2',
+        note: 'A thin shell that lets the light through.',
+      },
+      {
+        slug: 'transamerica-v1',
+        name: 'v1',
+        note: 'No light, just a secret stash. The printed one lost its hanging loop.',
+      },
+    ],
   },
   {
-    slug: 'coit-tower',
-    title: 'Coit Tower Ornament',
-    group: 'ornaments',
+    slug: 'bings-sign-case',
+    title: 'Bings Sign Case',
+    group: 'pocket',
+    blurb: "Mr. Bing's Cocktail Lounge sign, as a case for ten.",
+    material: 'PLA',
+    lesson:
+      'The first one copied the perspective in the hand-drawn logo and came out skewed.',
+  },
+  {
+    slug: 'boom-bap',
+    title: 'Boom Bap',
+    group: 'toys',
     blurb:
-      'Five inches of Coit Tower for the tree, with a hanging loop on the roof and a light in the base.',
-    material: 'PLA + PETG + LED',
+      'The crew with the boombox: Radiator, Penthouse, Slipmat, Footnote and D-Cell.',
+    material: 'PLA + paint',
     status: 'not printed yet',
   },
   {
@@ -128,11 +261,27 @@ export const PROJECTS: Project[] = [
     status: 'not printed yet',
   },
   {
+    slug: 'homegirls',
+    title: 'The Homegirls',
+    group: 'toys',
+    blurb: 'Queenie, Breeze, Rolla, Dot and Lil Bit, nested in that order.',
+    material: 'PLA + paint',
+    status: 'not printed yet',
+  },
+  {
     slug: 'happy-hallowbings',
     title: 'Happy HallowBings',
     group: 'ornaments',
     blurb:
       'A cocktail lounge sign shrunk to a name tag. A magnet holds it on through your shirt.',
+    material: 'PLA + magnets',
+  },
+  {
+    slug: 'bings-lounge-case',
+    title: 'Bings Lounge Case',
+    group: 'pocket',
+    blurb:
+      'A flat cigarette case that opens like a book and shuts on four magnets.',
     material: 'PLA + magnets',
   },
   {
@@ -146,6 +295,23 @@ export const PROJECTS: Project[] = [
     lesson:
       'Magnets listed at 15 mm measured about 14, and a 14.25 mm pocket was still too tight.',
     url: 'https://claude.ai/artifact/NbrNF6gRFZD3CdesWKRqQ2',
+    versions: [
+      { slug: 'xolp-magnets', name: 'magnet' },
+      {
+        slug: 'xolp-stamp',
+        name: 'stamp',
+        note: 'The same heart, mirrored and printed in rubbery TPU.',
+      },
+    ],
+  },
+  {
+    slug: 'blacktop',
+    title: 'Blacktop',
+    group: 'toys',
+    blurb:
+      'Five dolls and a basketball: Freight, Swish, Yap, Coach Nope and Half-Pint.',
+    material: 'PLA + paint',
+    status: 'not printed yet',
   },
   {
     slug: 'rub-club',
@@ -156,15 +322,18 @@ export const PROJECTS: Project[] = [
     material: 'PLA',
     status: 'not printed yet',
     url: 'https://claude.ai/artifact/Ck5dsY6e4DaxMJmTfbERGk',
-  },
-  {
-    slug: 'onix',
-    title: 'Onix',
-    group: 'toys',
-    blurb:
-      'A posable rock snake. A horned head and ten boulders, joined by magnets in ball-and-cup joints.',
-    material: 'PLA + magnets',
-    status: 'not printed yet',
+    versions: [
+      { slug: 'rub-club', name: 'original' },
+      { slug: 'rub-club-city', name: 'San Francisco' },
+      { slug: 'rub-club-spooky', name: 'spooky' },
+      { slug: 'rub-club-sea', name: 'under the sea' },
+      { slug: 'rub-club-road', name: 'road trip' },
+      {
+        slug: 'rub-club-frame',
+        name: 'the frame',
+        note: 'Holds the three plates still while you rub.',
+      },
+    ],
   },
   {
     slug: 'pocket-break',
@@ -175,6 +344,14 @@ export const PROJECTS: Project[] = [
     material: 'PLA + magnets',
     status: 'not printed yet',
     url: 'https://pocket-break.vercel.app',
+    versions: [
+      { slug: 'pocket-break', name: 'the wave' },
+      {
+        slug: 'pocket-break-surfer',
+        name: 'the surfer',
+        note: 'Prints in one piece, every joint already loose.',
+      },
+    ],
   },
   {
     slug: 'nesting-dudes-human',
@@ -184,32 +361,59 @@ export const PROJECTS: Project[] = [
       'The same joke with arms, ears and hats. Lumpy and lopsided on purpose.',
     material: 'PLA',
     status: 'not printed yet',
+    versions: [
+      {
+        slug: 'nesting-dudes-human',
+        name: 'v4',
+        note: 'Baseball caps and a beanie.',
+      },
+      { slug: 'nesting-dudes-human-v3', name: 'v3' },
+      { slug: 'nesting-dudes-human-v2', name: 'v2' },
+      { slug: 'nesting-dudes-human-v1', name: 'v1' },
+    ],
   },
   {
-    slug: 'logo-roller',
-    title: 'Logo Roller',
-    group: 'stamps',
+    slug: 'parts-kit',
+    title: 'The Parts Kit',
+    group: 'desk',
     blurb:
-      'A rolling stamp with a paint marker for a handle. The marker inks the wheel, the wheel prints the logo.',
-    material: 'PLA + TPU wheel',
-  },
-  {
-    slug: 'dauber-roller',
-    title: 'Dauber Roller',
-    group: 'stamps',
-    blurb:
-      'The roller again, inked by a bingo dauber. Screwing the head on sets how hard the foam presses.',
-    material: 'PLA + TPU wheel',
-  },
-  {
-    slug: 'pad-roller',
-    title: 'Pad Roller',
-    group: 'stamps',
-    blurb:
-      'Third try at the roller: a printed ink pad, pushed onto the wheel by a printed spring.',
-    material: 'PLA + TPU + PETG',
-    status: 'not printed yet',
-    url: 'https://claude.ai/artifact/WshaebrETjVGwfoguEBrzo',
+      'The hinges, snaps and threads that every other project borrows, each one drawn by a function.',
+    material: 'PLA',
+    versions: [
+      {
+        slug: 'parts-kit',
+        name: 'printed hinge',
+        note: 'Comes off the bed already assembled.',
+      },
+      {
+        slug: 'parts-kit-living-hinge',
+        name: 'living hinge',
+        note: 'One thin strip that bends.',
+      },
+      {
+        slug: 'parts-kit-pin-hinge',
+        name: 'pin hinge',
+        note: 'A bit of filament makes the pin.',
+      },
+      { slug: 'parts-kit-snap-hook', name: 'snap hook' },
+      { slug: 'parts-kit-dovetail', name: 'dovetail' },
+      {
+        slug: 'parts-kit-bayonet',
+        name: 'bayonet',
+        note: 'Push, twist, done.',
+      },
+      { slug: 'parts-kit-thread', name: 'threads' },
+      {
+        slug: 'parts-kit-fasteners',
+        name: 'fasteners',
+        note: 'Pockets for screws, nuts and magnets.',
+      },
+      {
+        slug: 'parts-kit-coupon',
+        name: 'test coupon',
+        note: 'Print this first. It tells you what every fit means on your printer.',
+      },
+    ],
   },
   {
     slug: 'super-cable-clamp',
@@ -220,6 +424,14 @@ export const PROJECTS: Project[] = [
     material: 'PETG + TPU pad',
     lesson:
       'v1 was a push-on clip. It needed tape to stay on, so v2 got a screw.',
+    versions: [
+      { slug: 'super-cable-clamp', name: 'v2' },
+      {
+        slug: 'super-cable-clamp-v1',
+        name: 'v1',
+        note: 'The push-on clip that needed tape.',
+      },
+    ],
   },
   {
     slug: 'posca-rack',
@@ -229,6 +441,14 @@ export const PROJECTS: Project[] = [
       'A stepped wall rack for paint pens. Modules slide together on a dovetail, so it grows with the collection.',
     material: 'PLA + screws',
     status: 'not printed yet',
+    versions: [
+      { slug: 'posca-rack', name: 'v2' },
+      {
+        slug: 'posca-rack-v1',
+        name: 'v1',
+        note: 'One solid piece, one fixed size.',
+      },
+    ],
   },
   {
     slug: 'inky-frame-case',
@@ -259,6 +479,17 @@ export const PROJECTS: Project[] = [
       'The first one was 44 mm thick and a single magnet could not hold it shut. The spine worked first time.',
   },
 ];
+
+export const ALL_VERSIONS: Version[] = PROJECTS.flatMap(
+  (p) => p.versions ?? [{ slug: p.slug, name: p.title }]
+);
+
+/** The project a model belongs to, whether it is the current one or an old version. */
+export function projectOf(slug: string): Project | undefined {
+  return PROJECTS.find(
+    (p) => p.slug === slug || p.versions?.some((v) => v.slug === slug)
+  );
+}
 
 export const LAYER_MM = 0.2;
 export const BED_MM = 220;
@@ -317,13 +548,13 @@ export const TOOLS: Tool[] = [
     icon: 'spool',
     name: 'Filament',
     what: 'PLA, PETG and TPU 95A',
-    why: 'PLA for almost everything, PETG for springs and clamps, and TPU for stamp wheels and pads.',
+    why: 'PLA for almost everything, PETG for springs and clamps, and TPU for grips and soft pads.',
   },
   {
     icon: 'magnet',
     name: 'Disc magnets',
     what: '100 neodymium discs, 10 to 30 mm',
-    why: 'They close lids, join boulders and hold signs to shirts. Measure one before trusting the listing.',
+    why: 'They close lids and hold signs to shirts. Measure one before trusting the listing.',
   },
   {
     icon: 'light',

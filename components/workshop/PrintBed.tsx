@@ -1,11 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { trackEvent } from '@/lib/analytics';
-import {
-  bedScale,
-  layerCount,
-  type Model,
-  type Project,
-} from '@/lib/workshop.ts';
+import { bedScale, layerCount, type Model } from '@/lib/workshop.ts';
 import type { WorkshopScene } from '@/lib/workshopScene.ts';
 
 const FILAMENTS: { name: string; color: string | null }[] = [
@@ -18,16 +13,28 @@ const FILAMENTS: { name: string; color: string | null }[] = [
   { name: 'galaxy black', color: '#34343d' },
 ];
 
+const LIGHTS: { name: string; color: string }[] = [
+  { name: 'warm white', color: '#ffb45e' },
+  { name: 'cool white', color: '#cfe3ff' },
+  { name: 'red', color: '#ff4a3d' },
+  { name: 'green', color: '#3dff8b' },
+  { name: 'party', color: 'party' },
+];
+const RAINBOW =
+  'conic-gradient(#ff8f7a, #ffd166, #7fd1ae, #7db4f0, #c4a1f0, #ff8f7a)';
+
 type Phase = 'loading' | 'idle' | 'printing' | 'failed' | 'broken';
 
 const button =
   'rounded border border-zinc-700 px-2 py-1 text-emerald-300 transition-colors hover:border-emerald-400 hover:bg-emerald-500/10 focus:outline-none focus-visible:ring-1 focus-visible:ring-emerald-400 disabled:opacity-40 disabled:hover:border-zinc-700 disabled:hover:bg-transparent';
 
 export default function PrintBed({
-  project,
+  slug,
+  title,
   model,
 }: {
-  project: Project;
+  slug: string;
+  title: string;
   model: Model;
 }) {
   const host = useRef<HTMLDivElement>(null);
@@ -37,6 +44,8 @@ export default function PrintBed({
   const [progress, setProgress] = useState(1);
   const [filament, setFilament] = useState<string | null>(null);
   const [spread, setSpread] = useState(0);
+  const [lightOn, setLightOn] = useState(true);
+  const [lightColor, setLightColor] = useState(LIGHTS[0].color);
 
   // three.js arrives after the page does, so the words are readable first.
   useEffect(() => {
@@ -64,7 +73,7 @@ export default function PrintBed({
     if (!ready) return;
     const stop = new AbortController();
     setPhase('loading');
-    fetch(`/workshop/${project.slug}.bin`, { signal: stop.signal })
+    fetch(`/workshop/${slug}.bin`, { signal: stop.signal })
       .then((r) => {
         if (!r.ok) throw new Error(String(r.status));
         return r.arrayBuffer();
@@ -74,16 +83,21 @@ export default function PrintBed({
         setSpread(0);
         scene.current.setSpread(0);
         scene.current.show(model, bin);
-        const still = window.matchMedia(
-          '(prefers-reduced-motion: reduce)'
-        ).matches;
+        // A lit model opens finished, with the lamp coming on. The rest print.
+        const still =
+          !!model.light ||
+          window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         setProgress(still ? 1 : 0);
         setPhase(still ? 'idle' : 'printing');
         if (!still) scene.current.print();
       })
       .catch(() => !stop.signal.aborted && setPhase('broken'));
     return () => stop.abort();
-  }, [ready, project.slug, model]);
+  }, [ready, slug, model]);
+
+  useEffect(() => {
+    if (ready) scene.current?.setLight(lightOn, lightColor);
+  }, [ready, lightOn, lightColor]);
 
   const layers = layerCount(model.size[2]);
   const layer = Math.round(progress * layers);
@@ -92,7 +106,7 @@ export default function PrintBed({
   const live = phase !== 'loading' && phase !== 'broken';
 
   const print = (fail: boolean) => {
-    trackEvent('workshop_print', { project: project.slug, fail });
+    trackEvent('workshop_print', { project: slug, fail });
     setSpread(0);
     setProgress(0);
     setPhase('printing');
@@ -103,8 +117,13 @@ export default function PrintBed({
     loading: 'heating bed...',
     broken: 'printer offline. here is a photo instead.',
     failed: `print failed at layer ${layer}. That was plastic. Now it is modern art.`,
-    printing: `printing ${project.slug}`,
-    idle: progress < 1 ? 'paused' : 'done. mind the bed, it is hot.',
+    printing: `printing ${slug}`,
+    idle:
+      progress < 1
+        ? 'paused'
+        : model.light && lightOn
+          ? 'lights on.'
+          : 'done. mind the bed, it is hot.',
   }[phase];
 
   return (
@@ -113,15 +132,15 @@ export default function PrintBed({
         <div
           ref={host}
           role="img"
-          aria-label={`3D model of ${project.title}. Drag to turn it.`}
+          aria-label={`3D model of ${title}. Drag to turn it.`}
           className={`absolute inset-0 cursor-grab transition-opacity active:cursor-grabbing ${
             live ? 'opacity-100' : 'opacity-0'
           }`}
         />
         {!live && (
           <img
-            src={`/workshop/${project.slug}.webp`}
-            alt={project.title}
+            src={`/workshop/${slug}.webp`}
+            alt={title}
             className={`absolute inset-0 m-auto h-4/5 object-contain ${
               phase === 'loading' ? 'animate-pulse opacity-40' : ''
             }`}
@@ -227,9 +246,7 @@ export default function PrintBed({
                   scene.current?.setFilament(f.color);
                 }}
                 style={{
-                  background:
-                    f.color ??
-                    'conic-gradient(#ff8f7a, #ffd166, #7fd1ae, #7db4f0, #c4a1f0, #ff8f7a)',
+                  background: f.color ?? RAINBOW,
                 }}
                 className={`h-6 w-6 rounded-full border-2 transition-transform hover:scale-110 focus:outline-none focus-visible:ring-1 focus-visible:ring-emerald-400 ${
                   filament === f.color ? 'border-white' : 'border-zinc-700'
@@ -238,6 +255,54 @@ export default function PrintBed({
             ))}
           </span>
         </div>
+        {model.light && (
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              className={button}
+              disabled={!live}
+              aria-pressed={lightOn}
+              onClick={() => {
+                trackEvent('workshop_light', { project: slug, on: !lightOn });
+                setLightOn(!lightOn);
+              }}
+            >
+              $ light --{lightOn ? 'off' : 'on'}
+            </button>
+            <span
+              className="ml-auto flex items-center gap-1.5"
+              role="group"
+              aria-label="Light colour"
+            >
+              {LIGHTS.map((l) => (
+                <button
+                  key={l.name}
+                  type="button"
+                  title={l.name}
+                  aria-label={l.name}
+                  aria-pressed={lightOn && lightColor === l.color}
+                  disabled={!live}
+                  onClick={() => {
+                    setLightColor(l.color);
+                    setLightOn(true);
+                  }}
+                  style={{
+                    background: l.color === 'party' ? RAINBOW : l.color,
+                    boxShadow:
+                      lightOn && lightColor === l.color
+                        ? `0 0 12px ${l.color === 'party' ? '#ffd166' : l.color}`
+                        : undefined,
+                  }}
+                  className={`h-6 w-6 rounded-full border-2 transition-transform hover:scale-110 focus:outline-none focus-visible:ring-1 focus-visible:ring-emerald-400 ${
+                    lightOn && lightColor === l.color
+                      ? 'border-white'
+                      : 'border-zinc-700'
+                  }`}
+                />
+              ))}
+            </span>
+          </div>
+        )}
       </div>
     </div>
   );

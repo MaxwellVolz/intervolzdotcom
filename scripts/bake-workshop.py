@@ -1,7 +1,7 @@
 """Bakes the 3D models on /workshop/ from the print projects in ~/_art.
 
     ~/_art/logo_roller/.venv/bin/python -I scripts/bake-workshop.py            # everything
-    ~/_art/logo_roller/.venv/bin/python -I scripts/bake-workshop.py onix       # one model
+    ~/_art/logo_roller/.venv/bin/python -I scripts/bake-workshop.py coit-tower # one model
 
 Runs by hand on the laptop that has ~/_art, never in the Vercel build. The output is committed:
 
@@ -28,9 +28,10 @@ OUT = ROOT / 'public/workshop'
 INDEX = ROOT / 'content/workshop-models.json'
 BLENDER = '/Applications/Blender.app/Contents/MacOS/Blender'
 TARGET = 11000          # triangles per model, unless DETAIL says otherwise
-WELD = {'curb-club'}     # painted patches that must stay joined to their neighbours
-DETAIL = {'onix': 16000, 'nesting-dudes': 14000, 'nesting-dudes-human': 18000, 'curb-club': 36000, 'rub-club': 30000, 'super-cable-clamp': 14000,
-          'transamerica': 16000, 'coit-tower': 16000, 'muscatine-water-tower': 18000, 'fib-dot-plate': 16000, 'happy-hallowbings': 16000}
+CREWS = ('curb-club', 'the-block', 'boom-bap', 'blacktop', 'homegirls')
+WELD = set(CREWS)     # painted patches that must stay joined to their neighbours
+DETAIL = {'nesting-dudes': 14000, 'nesting-dudes-human': 18000, 'rub-club': 30000, 'super-cable-clamp': 14000,
+          **dict.fromkeys(CREWS, 36000), 'boom-bap': 60000, 'transamerica': 16000, 'coit-tower': 16000, 'muscatine-water-tower': 18000, 'fib-dot-plate': 16000, 'happy-hallowbings': 16000}
 I4 = np.eye(4)[:3]
 
 
@@ -61,9 +62,9 @@ def stl(folder, name, at=(0, 0, 0)):
 
 
 # A part is (vertices, faces, colour, exploded-view offset).
-def from_payload(folder, colors, skip=(), only=None, refs=False, pose=None, explode=None):
+def from_payload(folder, colors, skip=(), only=None, refs=False, pose=None, explode=None, page='preview.html'):
     out = []
-    for p in payload(folder)['parts']:
+    for p in payload(folder, page)['parts']:
         k = p['key']
         if (only and k not in only) or k in skip or p.get('test') or (p.get('ref') and not refs):
             continue
@@ -108,20 +109,45 @@ def lineup(folder, colors, painted=False, shades=()):
     return out
 
 
-def outfit():
+def outfit(pack, a, b):
     """One finished rubbing: three plates, head to toe, drawing side up."""
     out, y = [], 0
-    for k, c in (('bottom_tutu', '#ff7eb6'), ('top_derby', '#fff3f7'), ('head_lion', '#ff7eb6')):
-        v, f = stl('rub_club', f'rub_club_{k}')
+    rows = payload('rub_club')['mix']
+    for row, c in zip(rows[::-1], (a, b, a)):
+        v, f = stl('rub_club', f"rub_club_{next(p['key'] for p in row if p['pack'] == pack)}")
         v = v - [(v[:, 0].min() + v[:, 0].max()) / 2, v[:, 1].min() - y, v[:, 2].min()]
         out.append((v, f, c, (0, 0, 0))); y = v[:, 1].max() + 1.5
     return out
 
 
-def bings():
-    d = payload('bings_cigarettes')
+def row(*parts, gap=8):
+    """Separate pieces side by side on the bed."""
+    out, x = [], 0
+    for (v, f), c in parts:
+        v = v - [v[:, 0].min() - x, (v[:, 1].min() + v[:, 1].max()) / 2, v[:, 2].min()]
+        out.append((v, f, c, (0, 0, 0))); x = v[:, 0].max() + gap
+    return out
+
+
+def bings(folder='.', body='#7c5cff', lid='#a994ff'):
+    d = payload(f'bings_cigarettes/{folder}')
     v, f = decode(d['cap'])                           # stored upside down, as it was modelled
-    return [(*decode(d['base']), '#7c5cff', (0, 0, 0)), (v * [1, -1, -1] + [0, 0, d['spec']['total_h']], f, '#a994ff', (0, 0, 42))]
+    return [(*decode(d['base']), body, (0, 0, 0)), (v * [1, -1, -1] + [0, 0, d['spec']['total_h']], f, lid, (0, 0, 42))]
+
+
+def clamshell(folder, tray, cover, degrees=0):
+    """The two-shell cases, the lid swung open about its own hinge line."""
+    d = payload(f'bings_cigarettes/{folder}'); s = d['spec']
+    v, f = decode(d['cover'])
+    if degrees:
+        t = np.radians(-degrees); at = np.array([0, s['y_a'], s['z_a']])
+        v = (v - at) @ np.array([[1, 0, 0], [0, np.cos(t), -np.sin(t)], [0, np.sin(t), np.cos(t)]]).T + at
+    return [(*decode(d['tray']), tray, (0, 0, 0)), (v, f, cover, (0, 0, 0) if degrees else (0, 0, 40))]
+
+
+def bali(folder, page, handle, body):
+    c = BALI | {'holder': body, 'trigger': body, 'magnet_left': '#c9ccd3', 'magnet_right': '#c9ccd3'}
+    return from_payload(f'balisong_lighter/{folder}', lambda k, p: c.get(k, handle), refs=True, page=page)
 
 
 def turned(parts, deg):
@@ -137,45 +163,89 @@ def surf():
 
 
 def posca():
-    a, b = stl('posca_rack', 'posca_rack_module1_0-8-2-1'), stl('posca_rack', 'posca_rack_module2_15-0-0-0')
-    gap = a[0][:, 0].max() - b[0][:, 0].min() + 8
-    return [(*a, '#f4f1e8', (-20, 0, 0)), (b[0] + [gap, 0, 0], b[1], '#ffd23f', (20, 0, 0))]
+    return row((stl('posca_rack', 'posca_rack_module1_0-8-2-1'), '#f4f1e8'), (stl('posca_rack', 'posca_rack_module2_15-0-0-0'), '#ffd23f'))
 
 
+def surfer():
+    m = payload('pocket_break')['meshes']
+    return row((decode(m['rider']), '#ffb38a'), (decode(m['board']), '#ffe066'))
+
+
+one = lambda folder, name, color: lambda: [(*stl(folder, name), color, (0, 0, 0))]
+crew = lambda name, shades=(): lambda: lineup(f'nesting_crews/{name}', None, painted=True, shades=shades)
+kit = lambda name, color: one('3d/utilities/stl', name, color)
 BALI = {'holder': '#6fd3b2', 'latch': '#d8453a', 'trigger': '#6fd3b2', 'grip': '#2f2f35', 'spring': '#d8453a',
         'lighter': '#f4f4f0', 'hood': '#2c2c30', 'lever': '#d8453a', 'pin_left': '#d8453a', 'pin_right': '#d8453a'}
 INKY = {'bezel': '#f0ede4', 'lid': '#ff8a5b', 'stand': '#ff8a5b', 'pcb': '#1f6b4a', 'glass': '#d9dcd2', 'parts': '#2a2a2e'}
 DUDES = ['#ff8f7a', '#ffd166', '#7fd1ae', '#7db4f0', '#c4a1f0']
 CLAY = ['#f3eee2', '#ffcf5c', '#ff9d76', '#8fd0c0', '#a9b6f5']
-tower = lambda body, cap: lambda k, p: {'tower': body, 'cap': cap, 'roof': cap}.get(k, '#ffe9a8')
+LED = '#ffe9a8'         # the colour that marks the bought light; the page switches it on
+# How far up from the lens the plastic glows, mm, and where the windows are if there are any.
+LIGHTS = {'coit-tower': (34, 114), 'transamerica': (46, None), 'muscatine-water-tower': (26, None)}
+tower = lambda body, cap: lambda k, p: {'tower': body, 'cap': cap, 'roof': cap}.get(k, LED)
 
 RECIPES = {
     'nesting-dudes': lambda: lineup('nesting_dudes', DUDES),
     'nesting-dudes-human': lambda: lineup('nesting_dudes_human', CLAY),
-    'curb-club': lambda: lineup('nesting_crews/skate', None, painted=True, shades=(3, 4)),
-    'onix': lambda: from_payload('onix', lambda k, p: '#a3a7b0' if 'head' in k else '#8e929b',
-                                 skip={f'{b}_core' for b in ['head', 'tail', *(f'b{i:02}' for i in range(1, 10))]}),
+    'nesting-dudes-human-v3': lambda: lineup('nesting_dudes_human/v3', CLAY),
+    'nesting-dudes-human-v2': lambda: lineup('nesting_dudes_human/v2', CLAY),
+    'nesting-dudes-human-v1': lambda: lineup('nesting_dudes_human/v1', CLAY),
+    'curb-club': crew('skate', shades=(3, 4)),
+    'the-block': crew('block'),
+    'boom-bap': crew('boombap'),
+    'blacktop': crew('hoops'),
+    'homegirls': crew('homegirls'),
     'pocket-break': surf,
-    'rub-club': outfit,
-    'logo-roller': lambda: [(*stl('logo_roller', 'logo_roller_all'), '#ff7a45', (0, 0, 0))],
-    'dauber-roller': lambda: [(*stl('dauber_roller', 'dauber_roller_all'), '#b56be0', (0, 0, 0))],
-    'pad-roller': lambda: [(*stl('pad_roller', 'pad_roller_all'), '#4f8df5', (0, 0, 0))],
+    'pocket-break-surfer': surfer,
+    'rub-club': lambda: outfit('set', '#ff7eb6', '#fff3f7'),
+    'rub-club-spooky': lambda: outfit('spooky', '#9b7bff', '#ffb347'),
+    'rub-club-sea': lambda: outfit('sea', '#5fc9d8', '#fff3f7'),
+    'rub-club-road': lambda: outfit('road', '#ffd23f', '#ff8f7a'),
+    'rub-club-city': lambda: outfit('city', '#ff7a5c', '#ffe9c9'),
+    'rub-club-frame': lambda: row((stl('rub_club', 'rub_club_tray'), '#ff7eb6'), (stl('rub_club', 'rub_club_lid'), '#fff3f7')),
     'matchbook-press': lambda: from_payload(
         'matchbook_press', lambda k, p: p['color'], skip={'stamp_line', 'shim'} | {f'ink_{a}_{i}' for a in ('tray', 'lid', 'felt') for i in (1, 2, 3)}),
     'super-cable-clamp': lambda: [(*stl('super_cable_clamp', 'super_cable_clamp_all'), '#c9b2f2', (0, 0, 0))],
+    'super-cable-clamp-v1': lambda: turned(one('super_cable_clamp/v1', 'super_cable_clamp', '#c9b2f2')(), -90),
     'posca-rack': posca,
+    'posca-rack-v1': lambda: turned(one('posca_rack/v1', 'posca_rack_rack', '#ffd23f')(), 180),
     'inky-frame-case': lambda: from_payload('inky_frame_case', lambda k, p: INKY[k]),
     'fib-dot-plate': lambda: from_payload('fib_dot_plate', '#f2f2ee', only={'plate'}),
     'bings-cigarettes': bings,
-    'balisong-lighter': lambda: from_payload('balisong_lighter', lambda k, p: BALI.get(k, '#d2ab55'), refs=True),
+    'bings-cigarettes-v7': lambda: bings('v7_collar', '#4f8df5', '#8fb8ff'),
+    'bings-cigarettes-v6': lambda: bings('v6_ramp', '#2fa98c', '#7fd8c0'),
+    'bings-cigarettes-v5': lambda: bings('v5_hardlock', '#c8463c', '#ee8a7f'),
+    'bings-cigarettes-v4': lambda: bings('v4_hem', '#e08a2e', '#ffc27a'),
+    'bings-cigarettes-v3': lambda: bings('v3_ridge', '#c9b037', '#f1de7f'),
+    'bings-cigarettes-v1': lambda: bings('v1_telescoping', '#5a5d68', '#9a9daa'),
+    'bings-lounge-case': lambda: clamshell('lounge_case', '#2f6f5e', '#d2ab55', degrees=115),
+    'bings-sign-case': lambda: clamshell('sign_case', '#3b2a52', '#ff8c1a'),
+    'balisong-lighter': lambda: bali('.', 'preview.html', '#d2ab55', '#6fd3b2'),
+    'balisong-lighter-mini': lambda: bali('.', 'preview_mini.html', '#d2ab55', '#6fd3b2'),
+    'balisong-lighter-v1': lambda: bali('v1', 'preview.html', '#b98a5a', '#5fb4f0'),
+    'balisong-lighter-v1-mini': lambda: bali('v1', 'preview_mini.html', '#b98a5a', '#5fb4f0'),
+    'balisong-sfog': lambda: bali('sfog', 'preview.html', '#ff7a2f', '#34343d'),
+    'balisong-sfog-v2': lambda: bali('sfog/v2', 'preview.html', '#f1e9d8', '#ff7a2f'),
+    'balisong-sfog-v1': lambda: bali('sfog/v1', 'preview.html', '#c8463c', '#d2ab55'),
     'earring-case': lambda: turned(from_payload('earring_case', lambda k, p: '#e9dcc3' if k == 'page' else '#8c4f3d' if 'shell' in k else '#c8a15a',
                                          pose='open', explode=lambda k: {'page': (0, 0, 60)}.get(k, (0, 0, 0))), 65),
     'transamerica': lambda: from_payload('transamerica_ornament', tower('#f1efe6', '#ffb347'), refs=True),
+    'transamerica-v1': lambda: from_payload('transamerica_ornament/v1', tower('#e3ddcd', '#8c8f98')),
     'coit-tower': lambda: from_payload('coit_tower_ornament', tower('#efe6d2', '#e07a5f'), refs=True),
     'muscatine-water-tower': lambda: from_payload('muscatine_iowa_watertower', tower('#e8eef2', '#5fa8d3'), refs=True),
     'happy-hallowbings': lambda: [(*stl('happy_hallowbings', 'happy_hallowbings_sign'), '#ff8c1a', (0, 0, 0))],
     'xolp-magnets': lambda: from_payload('xolpmagnets', lambda k, p: '#ff4d7e' if k == 'heart' else '#c9ccd3', skip={'stamp'}, refs=True,
                                          explode=lambda k: (0, 0, -14) if k == 'magnet' else (0, 0, 14)),
+    'xolp-stamp': lambda: from_payload('xolpmagnets', '#c4a1f0', only={'stamp'}),
+    'parts-kit': kit('hinge_pip', '#34d399'),
+    'parts-kit-living-hinge': kit('hinge_living', '#5fb4f0'),
+    'parts-kit-pin-hinge': kit('hinge_pin', '#ffd166'),
+    'parts-kit-snap-hook': kit('snap_hook', '#ff7a45'),
+    'parts-kit-dovetail': kit('dovetail', '#c4a1f0'),
+    'parts-kit-bayonet': kit('bayonet', '#ff7eb6'),
+    'parts-kit-thread': kit('thread', '#d6a24a'),
+    'parts-kit-fasteners': kit('fasteners', '#9aa3b2'),
+    'parts-kit-coupon': kit('calibration', '#efe9da'),
 }
 
 
@@ -309,7 +379,7 @@ def pad(b):
 
 
 def bake(slug):
-    parts, how = fit(RECIPES[slug](), DETAIL.get(slug, TARGET), slug in WELD)
+    parts, how = fit(RECIPES[slug](), next((n for k, n in DETAIL.items() if slug.startswith(k)), TARGET), slug in WELD)
     allv = np.concatenate([p[0] for p in parts])
     lo, hi = allv.min(0), allv.max(0)
     shift = np.array([(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, lo[2]])
@@ -325,13 +395,19 @@ def bake(slug):
         row |= {'f': len(blob), 'fn': len(f)}
         blob += pad(f.astype('<u2').tobytes())
         if any(e): row['explode'] = [round(float(x), 1) for x in e]
+        if slug in LIGHTS and c == LED:
+            row['led'] = True; lens = float(v[:, 2].max()) - 5
         table.append(row)
     (OUT / f'{slug}.bin').write_bytes(blob)
     thumbnail(parts, OUT / f'{slug}.webp')
     tris = sum(len(p[1]) for p in parts)
     print(f'{slug:24} {len(parts):3} parts {tris:6} tris  {how:9}  {len(blob) // 1024:4} KB  '
           + ' x '.join(f'{x:.0f}' for x in hi - lo) + ' mm', flush=True)
-    return {'size': [round(float(x), 1) for x in hi - lo], 'lo': [round(float(x), 5) for x in lo], 'step': step, 'parts': table}
+    out = {'size': [round(float(x), 1) for x in hi - lo], 'lo': [round(float(x), 5) for x in lo], 'step': step, 'parts': table}
+    if slug in LIGHTS:
+        reach, windows = LIGHTS[slug]
+        out['light'] = {'lens': round(lens, 1), 'reach': reach} | ({'windows': windows} if windows else {})
+    return out
 
 
 if __name__ == '__main__':

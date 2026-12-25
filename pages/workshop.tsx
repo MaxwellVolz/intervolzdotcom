@@ -8,7 +8,9 @@ import Pegboard from '@/components/workshop/Pegboard';
 import { trackEvent } from '@/lib/analytics';
 import {
   GROUPS,
+  ALL_VERSIONS,
   PROJECTS,
+  projectOf,
   type GroupKey,
   type Model,
   type Status,
@@ -36,8 +38,10 @@ const STEPS = [
   ['v2/', 'again'],
 ];
 
-const fromHash = () =>
-  PROJECTS.find((p) => p.slug === window.location.hash.slice(1));
+const fromHash = () => {
+  const slug = window.location.hash.slice(1);
+  return projectOf(slug) ? slug : null;
+};
 
 export default function WorkshopPage() {
   const [slug, setSlug] = useState(PROJECTS[0].slug);
@@ -55,11 +59,11 @@ export default function WorkshopPage() {
     };
   }, []);
 
-  // /workshop/#onix opens on that project; the homepage tiles link this way.
+  // /workshop/#coit-tower opens on that project; the homepage tiles link this way.
   useEffect(() => {
     const read = () => {
-      const p = fromHash();
-      if (p) setSlug(p.slug);
+      const next = fromHash();
+      if (next) setSlug(next);
     };
     read();
     window.addEventListener('hashchange', read);
@@ -77,10 +81,11 @@ export default function WorkshopPage() {
     });
   }, []);
 
-  const project = PROJECTS.find((p) => p.slug === slug)!;
+  const project = projectOf(slug)!;
+  const version = project.versions?.find((v) => v.slug === slug);
   const shelf = PROJECTS.filter((p) => !group || p.group === group);
   const surprise = () => {
-    const others = PROJECTS.filter((p) => p.slug !== slug);
+    const others = PROJECTS.filter((p) => p !== project);
     pick(others[Math.floor(Math.random() * others.length)].slug);
   };
 
@@ -101,7 +106,7 @@ export default function WorkshopPage() {
             <p className="mb-4 text-xs text-zinc-500">
               things I design for a 3D printer - drag to turn
             </p>
-            <PrintBed project={project} model={MODELS[project.slug]} />
+            <PrintBed slug={slug} title={project.title} model={MODELS[slug]} />
             <div className="mt-6 border-t border-zinc-800 pt-4">
               <div className="flex flex-wrap items-baseline gap-x-3">
                 <h2 className="text-lg text-emerald-300">{project.title}</h2>
@@ -115,6 +120,34 @@ export default function WorkshopPage() {
                 )}
               </div>
               <p className="mt-2 text-zinc-300">{project.blurb}</p>
+              {project.versions && (
+                <div className="mt-4">
+                  <div className="flex flex-wrap gap-2">
+                    {project.versions.map((v) => (
+                      <button
+                        key={v.slug}
+                        type="button"
+                        aria-pressed={v.slug === slug}
+                        onClick={() => pick(v.slug)}
+                        className={`flex items-center gap-1.5 pr-3 text-xs ${chip(v.slug === slug)}`}
+                      >
+                        <img
+                          src={`/workshop/${v.slug}.webp`}
+                          alt=""
+                          width={36}
+                          height={36}
+                          loading="lazy"
+                          className="h-9 w-9"
+                        />
+                        {v.name}
+                      </button>
+                    ))}
+                  </div>
+                  <p className="mt-2 min-h-[1.25rem] text-zinc-400">
+                    {version?.note}
+                  </p>
+                </div>
+              )}
               {project.lesson && (
                 <p className="mt-2 text-zinc-400">
                   <span className="text-amber-400"># </span>
@@ -148,7 +181,8 @@ export default function WorkshopPage() {
           <TerminalWindow title="mvolz@intervolz: ~/workshop/shelf">
             <h2 className="mb-1 text-emerald-400">$ ls ~/workshop/shelf</h2>
             <p className="mb-4 text-xs text-zinc-500">
-              {PROJECTS.length} projects - click one to put it on the bed
+              {PROJECTS.length} projects, {ALL_VERSIONS.length} models - click
+              one to put it on the bed
             </p>
             <div className="mb-4 flex flex-wrap gap-1.5 text-xs">
               <button
@@ -176,10 +210,10 @@ export default function WorkshopPage() {
                 <button
                   key={p.slug}
                   type="button"
-                  aria-pressed={p.slug === slug}
+                  aria-pressed={p === project}
                   onClick={() => pick(p.slug)}
                   className={`group overflow-hidden rounded border bg-zinc-900 text-left transition-colors focus:outline-none focus-visible:ring-1 focus-visible:ring-emerald-400 ${
-                    p.slug === slug
+                    p === project
                       ? 'border-emerald-400'
                       : 'border-zinc-700 hover:border-emerald-400'
                   }`}
@@ -203,6 +237,11 @@ export default function WorkshopPage() {
                     >
                       {p.status ?? p.material}
                     </span>
+                    {p.versions && (
+                      <span className="float-right text-zinc-500">
+                        ×{p.versions.length}
+                      </span>
+                    )}
                   </span>
                 </button>
               ))}
