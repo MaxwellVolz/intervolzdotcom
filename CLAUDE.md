@@ -71,9 +71,11 @@ tag name, sets the spine colour), `added` (orders the shelf, newest first),
   `public/admin/config.yml` edits the same file. Adding from a laptop: paste a
   block into the YAML and push.
 - **Where it renders**: a `~/bookshelf` terminal window on the homepage between
-  `~/play` and `~/all` (newest 18, hidden while the file is empty), and the full
-  shelf plus a plain list with notes at `/bookshelf/` (`pages/bookshelf.tsx`).
-  `components/Bookshelf.tsx` renders both; `lib/bookshelf.ts` holds the palette,
+  `~/play` and `~/all` (newest 18, hidden while the file is empty), and every
+  book at `/bookshelf/` (`pages/bookshelf.tsx`). Both have a Shelf / List switch
+  (remembered in `localStorage`); the list shows the notes inline, and both views
+  are always in the HTML. On touch the first tap on a spine shows its card and
+  the second opens it. `components/Bookshelf.tsx` renders all of it; `lib/bookshelf.ts` holds the palette,
   sort and spine geometry (unit-tested with `npm test`); `lib/getBookshelf.ts`
   reads the file in `getStaticProps`.
 - **Adding a category**: one line in `CATEGORY_FAMILY` in `lib/bookshelf.ts`

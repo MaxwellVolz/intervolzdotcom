@@ -1,10 +1,12 @@
 import {
+  useEffect,
   useRef,
   useState,
   type CSSProperties,
   type FocusEvent,
   type MouseEvent,
 } from 'react';
+import { Library, List } from 'lucide-react';
 import type { Book } from '@/lib/bookshelf.ts';
 import { trackProductClick } from '@/lib/analytics';
 
@@ -12,11 +14,19 @@ type Props = {
   books: Book[];
   /** Render only the first N books (the homepage shows 18). */
   limit?: number;
-  /** The plain list under the shelves. The accessible surface; on by default. */
-  showList?: boolean;
+  /** The element for the command line at the top; h1 on the shelf's own page. */
+  heading?: 'h1' | 'p';
 };
 
-type Tip = { book: Book; left: number; top: number };
+type View = 'shelf' | 'list';
+
+const VIEW_KEY = 'bookshelf-view';
+const VIEWS = [
+  { id: 'shelf', label: 'Shelf', Icon: Library },
+  { id: 'list', label: 'List', Icon: List },
+] as const;
+
+type Tip = { book: Book; left: number; top: number; touch: boolean };
 
 const CARD_WIDTH = 320; // keep in sync with .bookshelf__tip
 
@@ -40,10 +50,6 @@ function fmtDateFull(iso?: string) {
   const [y, m, d] = iso.slice(0, 10).split('-').map(Number);
   if (!y || !m || !d) return iso;
   return `${MONTHS[m - 1]} ${d}, ${y}`;
-}
-
-function fmtDateShort(iso?: string) {
-  return iso ? iso.slice(5, 10) : '';
 }
 
 function host(url: string) {
@@ -88,15 +94,30 @@ function Plant() {
   );
 }
 
-// Spines on planks, then the same books as a list. The shelves are the
-// picture; the list is the data. The planks are a repeating background on the
+// Spines on planks, or the same books as a list with their notes inline. Both
+// are always in the HTML (crawlers and no-JS get the links and notes); the
+// switch hides one and remembers the choice. The planks are a repeating background on the
 // <ul>, sized to one row, so any number of wrapped rows gets a plank without
 // knowing in JS where a row ends. That is also why books lean by hash rather
 // than "last on each shelf": CSS cannot see the row break either.
-export default function Bookshelf({ books, limit, showList = true }: Props) {
+export default function Bookshelf({ books, limit, heading = 'p' }: Props) {
   const shown = limit ? books.slice(0, limit) : books;
   const ulRef = useRef<HTMLUListElement>(null);
   const [tip, setTip] = useState<Tip | null>(null);
+  const [view, setView] = useState<View>('shelf');
+  // Touch has no hover, so there the first tap shows a book's card and the
+  // second opens it.
+  const touch = useRef(false);
+  const tapped = useRef<string | null>(null);
+
+  // After mount, not in useState: the static HTML is always the shelf.
+  useEffect(() => {
+    try {
+      if (localStorage.getItem(VIEW_KEY) === 'list') setView('list');
+    } catch {
+      // Storage blocked: the switch still works, it just is not remembered.
+    }
+  }, []);
 
   if (shown.length === 0) return null;
 
@@ -110,25 +131,95 @@ export default function Bookshelf({ books, limit, showList = true }: Props) {
     const left = Math.max(0, Math.min(centre - card / 2, u.width - card));
     // Always above the spine; translateY(-100%) in the CSS lifts the card by
     // its own height. On the first row it covers the line over the shelf.
-    setTip({ book, left, top: a.top - u.top - 14 });
+    setTip({ book, left, top: a.top - u.top - 14, touch: touch.current });
   };
 
   const onEnter = (book: Book) => (e: MouseEvent<HTMLElement>) =>
     show(book, e.currentTarget);
   const onFocus = (book: Book) => (e: FocusEvent<HTMLElement>) =>
     show(book, e.currentTarget);
-  const hide = () => setTip(null);
+  const hide = () => {
+    tapped.current = null;
+    setTip(null);
+  };
 
-  const click = (book: Book) => () =>
+  const choose = (next: View) => {
+    hide();
+    setView(next);
+    try {
+      localStorage.setItem(VIEW_KEY, next);
+    } catch {
+      // See above.
+    }
+  };
+
+  const track = (book: Book) => () =>
     trackProductClick({
       product: book.displayTitle,
       zone: '~/bookshelf',
       url: book.url,
     });
 
+  const onSpineClick = (book: Book) => (e: MouseEvent<HTMLElement>) => {
+    if (touch.current && tapped.current !== book.url) {
+      e.preventDefault();
+      tapped.current = book.url;
+      show(book, e.currentTarget);
+      return;
+    }
+    track(book)();
+  };
+
+  const Heading = heading;
+
   return (
     <div>
-      <ul ref={ulRef} className="bookshelf" onMouseLeave={hide}>
+      <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <Heading className="mb-1 text-emerald-400">
+            $ ls ~/bookshelf/ {view === 'list' ? '--list' : '--spines'}
+          </Heading>
+          <p className="text-xs text-zinc-400">
+            {books.length} things read
+            {view === 'shelf' && ' · hover or tap a book for its description'}
+          </p>
+        </div>
+        <div
+          role="group"
+          aria-label="Bookshelf view"
+          className="flex rounded border border-zinc-700 p-0.5 text-xs"
+        >
+          {VIEWS.map(({ id, label, Icon }) => (
+            <button
+              key={id}
+              type="button"
+              aria-pressed={view === id}
+              onClick={() => choose(id)}
+              className={`flex min-h-9 items-center gap-1.5 rounded-sm px-3 transition-colors ${
+                view === id
+                  ? 'bg-emerald-500/20 text-emerald-300'
+                  : 'text-zinc-400 hover:text-zinc-100'
+              }`}
+            >
+              <Icon size={14} aria-hidden="true" />
+              {label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <ul
+        ref={ulRef}
+        className="bookshelf"
+        hidden={view !== 'shelf'}
+        onMouseLeave={hide}
+        onPointerDown={(e) => {
+          touch.current = e.pointerType === 'touch';
+        }}
+        onKeyDown={() => {
+          touch.current = false;
+        }}
+      >
         {shown.map((book, i) => (
           <li key={book.url}>
             <span className="bookshelf__slot">
@@ -152,7 +243,7 @@ export default function Bookshelf({ books, limit, showList = true }: Props) {
                 onMouseEnter={onEnter(book)}
                 onFocus={onFocus(book)}
                 onBlur={hide}
-                onClick={click(book)}
+                onClick={onSpineClick(book)}
               >
                 <span className="spine__title">
                   <span className="spine__label">{book.spineTitle}</span>
@@ -191,60 +282,50 @@ export default function Bookshelf({ books, limit, showList = true }: Props) {
             {tip.book.note && (
               <span className="mt-1 block text-zinc-300">{tip.book.note}</span>
             )}
+            {tip.touch && (
+              <span className="mt-1 block text-emerald-300">
+                Tap again to open ↗
+              </span>
+            )}
           </li>
         )}
       </ul>
 
-      {showList && (
-        <>
-          <hr className="my-6 border-zinc-800" />
-          <ul className="space-y-2">
-            {shown.map((book) => (
-              <li key={book.url}>
-                {/* Same shape as the homepage post rows: the date never wraps
-                    away from its title; the title wraps inside its own box. */}
-                <div className="flex items-baseline gap-x-3">
-                  <time
-                    dateTime={book.added}
-                    className="shrink-0 text-zinc-500"
-                    title={fmtDateFull(book.added)}
-                  >
-                    {fmtDateShort(book.added)}
-                  </time>
-                  <span className="min-w-0 flex-1">
-                    <a
-                      href={book.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-emerald-300 hover:bg-emerald-500/10 hover:text-emerald-200"
-                      onClick={click(book)}
-                    >
-                      {book.displayTitle}
-                      <span className="text-zinc-500 ml-1">↗</span>
-                    </a>
-                    {book.author && (
-                      <span className="ml-3 text-zinc-500">
-                        by {book.author}
-                      </span>
-                    )}
-                    {book.category && (
-                      <span
-                        className="ml-3 text-xs"
-                        style={{ color: book.accent }}
-                      >
-                        #{book.category}
-                      </span>
-                    )}
-                  </span>
-                </div>
-                {book.note && (
-                  <p className="pl-[3.25rem] text-zinc-400">{book.note}</p>
-                )}
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
+      <ul className="booklist" hidden={view !== 'list'}>
+        {shown.map((book) => (
+          <li
+            key={book.url}
+            className="booklist__row"
+            style={{ '--accent': book.accent } as CSSProperties}
+          >
+            {/* The link's ::after covers the row, so all of it is clickable. */}
+            <a
+              href={book.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="booklist__link"
+              onClick={track(book)}
+            >
+              {book.displayTitle}
+              <span className="ml-1 text-zinc-500" aria-hidden="true">
+                ↗
+              </span>
+            </a>
+            {book.note && <p className="mt-1 text-zinc-300">{book.note}</p>}
+            <p className="mt-1 flex flex-wrap gap-x-3 text-xs text-zinc-400">
+              <span>
+                {[book.author, host(book.url)].filter(Boolean).join(' · ')}
+              </span>
+              {book.category && (
+                <span style={{ color: book.accent }}>#{book.category}</span>
+              )}
+              {book.added && (
+                <time dateTime={book.added}>{fmtDateFull(book.added)}</time>
+              )}
+            </p>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }
