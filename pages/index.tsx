@@ -125,8 +125,8 @@ const ZONES = [
         label: 'Cuedle',
       },
       {
-        // waynemo.com still points at the old, dead tunnel; switch back once its DNS moves.
-        url: 'https://wayne-mo.vercel.app',
+        // Runs in its own Vercel project; vercel.json serves it at this path.
+        url: '/waynemo/',
         preview: '/games/waynemo_preview.webp',
         label: 'Wayne Mo',
       },

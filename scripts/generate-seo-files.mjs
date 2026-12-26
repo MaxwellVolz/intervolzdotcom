@@ -22,7 +22,6 @@ const PUBLIC_DIR = path.join(ROOT, 'public');
 // which is the fuller build (it carries the /cities/ subtree).
 const SUB_APPS = [
   'axisrecall',
-  'crazytaxi',
   'emdash-observer',
   'gpane',
   'humanitythruhousing',
@@ -30,6 +29,7 @@ const SUB_APPS = [
   'sollewitt',
   'theperfectcircle',
   'wassuh',
+  'waynemo',
 ];
 
 // Thin, duplicate or JS-only routes. These carry <meta robots=noindex>; keeping

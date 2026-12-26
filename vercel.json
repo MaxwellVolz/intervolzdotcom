@@ -14,15 +14,24 @@
       "permanent": true
     },
     {
+      "source": "/waynemo",
+      "destination": "/waynemo/",
+      "permanent": false
+    },
+    {
       "source": "/crazytaxi",
-      "destination": "https://wayne-mo.vercel.app/",
+      "destination": "/waynemo/",
       "permanent": false
     },
     {
       "source": "/crazytaxi/(.*)",
-      "destination": "https://wayne-mo.vercel.app/",
+      "destination": "/waynemo/",
       "permanent": false
     }
+  ],
+  "rewrites": [
+    { "source": "/waynemo/", "destination": "https://wayne-mo.vercel.app/" },
+    { "source": "/waynemo/:path(.*)", "destination": "https://wayne-mo.vercel.app/:path" }
   ],
   "headers": [
     {
