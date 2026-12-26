@@ -65,11 +65,9 @@ const SECTIONS: Section[] = [
 const ALL_PAGE_SIZE = 8;
 
 // Zones are hand-listed grids of things you can open, not filters over posts.
-// Two of them: ~/utilities is what someone can use, ~/play is what someone can mess
-// with. ~/games and ~/art used to be separate on the theory that playing and
-// looking are different asks, but that put two items under one heading and
-// three under another, and nobody arrives choosing between them. Earth is
-// parked -- restore it to ~/play by uncommenting the entry.
+// Three of them: ~/utilities is what someone can use, ~/play is games, and
+// ~/art is things to look at and turn around. Earth is parked -- restore it to
+// ~/art by uncommenting the entry.
 //
 // ~/utilities is deliberately not a post filter. It answers "what is running right
 // now," which is a fact about a URL, not about whether an article got written.
@@ -136,14 +134,21 @@ const ZONES = [
         label: 'Axis Recall',
       },
       {
-        url: '/sollewitt',
-        preview: '/games/sol_preview.webp',
-        label: 'Sol LeWitt',
-      },
-      {
         url: '/wassuh',
         preview: '/games/wassuh_preview.webp',
         label: 'Coit Cache',
+      },
+    ],
+  },
+  {
+    dir: '~/art',
+    noun: 'pieces',
+    verb: 'open',
+    items: [
+      {
+        url: '/sollewitt',
+        preview: '/games/sol_preview.webp',
+        label: 'Sol LeWitt',
       },
       { url: '/room', preview: '/games/room_preview.webp', label: 'Room' },
       {
@@ -362,8 +367,8 @@ export default function V2Home({
     );
   };
 
-  // Looked up by dir rather than mapped, because the two zones no longer sit
-  // next to each other: ~/utilities leads and ~/play follows the writing. The page
+  // Looked up by dir rather than mapped, because the zones do not all sit
+  // next to each other: ~/utilities leads and the rest follow the writing. The page
   // order is the call order in the return below.
   const renderZone = (dir: string) => {
     const zone = ZONES.find((z) => z.dir === dir);
@@ -575,6 +580,7 @@ export default function V2Home({
         {SECTIONS.map(renderSection)}
 
         {renderZone('~/play')}
+        {renderZone('~/art')}
 
         {renderWorkshop()}
 
