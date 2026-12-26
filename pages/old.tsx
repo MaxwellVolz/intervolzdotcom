@@ -39,27 +39,27 @@ const tagColors: Record<string, string> = {
 const funZoneItems = [
   {
     url: 'https://waynemo.com',
-    preview_image: '/games/waynemo_preview.png',
+    preview_image: '/games/waynemo_preview.webp',
     image_text: 'Wayne Mo',
   },
   {
     url: '/sollewitt',
-    preview_image: '/games/sol_preview.png',
+    preview_image: '/games/sol_preview.webp',
     image_text: 'Sol LeWitt',
   },
   {
     url: '/axisrecall',
-    preview_image: '/games/axisrecall_preview.png',
+    preview_image: '/games/axisrecall_preview.webp',
     image_text: 'Axis Recall',
   },
   {
     url: '/wassuh',
-    preview_image: '/games/wassuh_preview.png',
+    preview_image: '/games/wassuh_preview.webp',
     image_text: 'Coit Cache',
   },
   {
     url: '/room',
-    preview_image: '/games/room_preview.png',
+    preview_image: '/games/room_preview.webp',
     image_text: 'Room',
   },
   {
