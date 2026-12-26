@@ -12,6 +12,16 @@
       "has": [{ "type": "host", "value": "www.intervolz.com" }],
       "destination": "https://intervolz.com/:path*",
       "permanent": true
+    },
+    {
+      "source": "/crazytaxi",
+      "destination": "https://wayne-mo.vercel.app/",
+      "permanent": false
+    },
+    {
+      "source": "/crazytaxi/(.*)",
+      "destination": "https://wayne-mo.vercel.app/",
+      "permanent": false
     }
   ],
   "headers": [
