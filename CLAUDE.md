@@ -71,13 +71,13 @@ tag name, sets the spine colour), `added` (orders the shelf, newest first),
   `public/admin/config.yml` edits the same file. Adding from a laptop: paste a
   block into the YAML and push.
 - **Where it renders**: a `~/bookshelf` terminal window on the homepage between
-  `~/play` and `~/all` (newest 12, hidden while the file is empty), and the full
+  `~/play` and `~/all` (newest 18, hidden while the file is empty), and the full
   shelf plus a plain list with notes at `/bookshelf/` (`pages/bookshelf.tsx`).
   `components/Bookshelf.tsx` renders both; `lib/bookshelf.ts` holds the palette,
   sort and spine geometry (unit-tested with `npm test`); `lib/getBookshelf.ts`
   reads the file in `getStaticProps`.
 - **Adding a category**: one line in `CATEGORY_FAMILY` in `lib/bookshelf.ts`
-  (maps the tag to one of six muted colour families) and one option in the
+  (maps the tag to one of six colour families, each with three bindings) and one option in the
   Decap select, plus a `TAG_COLORS` entry if posts use the tag too.
 - `content/bookshelf.yml` is in `.prettierignore` so `npm run format`, the
   title script and Decap do not take turns reformatting it. Dates are loaded as

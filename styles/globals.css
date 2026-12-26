@@ -197,312 +197,232 @@ p img {
 /* =======================
    📚 Bookshelf
    ======================= */
-/* Planks are a repeating background sized to one row, so wrapped rows each get
-   a plank with no per-row markup. Values from the design spec; phone first. */
 /* ---- bookshelf ----------------------------------------------------------
-   Spines on planks. The planks are one repeating background on the <ul>,
-   sized to a row, so wrapped rows get a plank without JS knowing where a row
-   ends. Each spine is a flex child whose colour comes in as --fill/--band and
-   whose design (plain, paper label, foil, two-tone) comes in as data-style. */
+   A lit walnut case. Every background layer on the <ul> is one row tall and
+   repeats down, so wrapped rows get a plank and a light without JS knowing
+   where a row ends. Each spine takes its colours as --fill/--band/--ink and
+   its design (plain, label, gilt, two-tone) from data-style. */
 .bookshelf {
-  --h0: 164px;
-  --h1: 180px;
-  --h2: 196px;
-  --book-h: 196px; /* = tallest variant */
-  --plank-h: 14px;
-  --shelf-gap: 34px;
-  --below-books: calc(var(--plank-h) + var(--shelf-gap));
-  --row-h: calc(var(--book-h) + var(--below-books));
-  --plank-top: var(--book-h);
-  --plank-bot: calc(var(--book-h) + var(--plank-h));
+  --book-h: 214px; /* the tallest binding */
+  --step: 9px; /* how much shorter each height variant is */
+  --slim: 0.8; /* phones: narrower spines, more to a shelf */
+  --headroom: 26px;
+  --plank-h: 16px;
+  --row-h: calc(var(--headroom) + var(--book-h) + var(--plank-h));
   position: relative;
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-end;
   column-gap: 1px;
-  row-gap: 0;
   list-style: none;
   margin: 0;
   padding: 0 10px;
-  border-radius: 4px;
-  background:
-    /* the plank: lit top edge, grained front face, dark underside, then the
-       shadow it throws down the back wall */
-    repeating-linear-gradient(
+  border-style: solid;
+  border-width: 12px 12px 0;
+  border-color: #5d3a22 #3d2414 #3d2414 #50311c;
+  border-radius: 5px 5px 3px 3px;
+  background-color: #1f130c;
+  background-image:
+    /* the plank: lit edge, then the front face */
+    linear-gradient(
       to bottom,
-      transparent 0 var(--plank-top),
-      #63636c var(--plank-top) calc(var(--plank-top) + 1px),
-      #4a4a52 calc(var(--plank-top) + 1px) calc(var(--plank-top) + 2px),
-      #38383f calc(var(--plank-top) + 2px) calc(var(--plank-top) + 3px),
-      #2d2d33 calc(var(--plank-top) + 3px) calc(var(--plank-top) + 5px),
-      #34343b calc(var(--plank-top) + 5px) calc(var(--plank-top) + 6px),
-      #2a2a30 calc(var(--plank-top) + 6px) calc(var(--plank-top) + 9px),
-      #30303a calc(var(--plank-top) + 9px) calc(var(--plank-top) + 10px),
-      #26262c calc(var(--plank-top) + 10px) calc(var(--plank-top) + 12px),
-      #1c1c20 calc(var(--plank-top) + 12px) calc(var(--plank-top) + 13px),
-      #08080a calc(var(--plank-top) + 13px) var(--plank-bot),
-      rgba(0, 0, 0, 0.7) var(--plank-bot),
-      rgba(0, 0, 0, 0) calc(var(--plank-bot) + 18px),
-      transparent calc(var(--plank-bot) + 18px) var(--row-h)
+      transparent calc(100% - var(--plank-h)),
+      #a8754a calc(100% - var(--plank-h)) calc(100% - var(--plank-h) + 1px),
+      #7a4e2e calc(100% - var(--plank-h) + 1px),
+      #5d3a22 calc(100% - 3px),
+      #2b190e
     ),
-    /* the back wall of the case, a shade lighter than the window */
+    /* the shadow the plank above throws down the back wall */
+      linear-gradient(to bottom, rgba(0, 0, 0, 0.6), transparent 22px),
+    /* the side walls falling into shade */
+      linear-gradient(
+        to right,
+        rgba(0, 0, 0, 0.5),
+        transparent 26px calc(100% - 26px),
+        rgba(0, 0, 0, 0.5)
+      ),
+    /* a warm strip light under each shelf */
+      radial-gradient(
+        ellipse 62% 78% at 50% 0,
+        rgba(255, 190, 112, 0.34),
+        rgba(255, 176, 92, 0.1) 58%,
+        transparent
+      ),
+    /* tongue-and-groove boards on the back wall */
       repeating-linear-gradient(
-        to bottom,
-        #141418 0,
-        #0f0f12 var(--plank-top),
-        #0f0f12 var(--row-h)
-      );
+        to right,
+        rgba(0, 0, 0, 0.38) 0 1px,
+        rgba(255, 214, 160, 0.05) 1px 2px,
+        transparent 2px 66px
+      ),
+    linear-gradient(#3a2416, #2c1a10);
+  background-size: 100% var(--row-h);
+  background-repeat: repeat-y;
+  box-shadow:
+    0 14px 26px -10px rgba(0, 0, 0, 0.9),
+    inset 0 0 0 1px rgba(0, 0, 0, 0.45);
 }
 @media (min-width: 640px) {
   .bookshelf {
-    --h0: 192px;
-    --h1: 208px;
-    --h2: 224px;
-    --book-h: 224px;
+    --slim: 1;
+    --book-h: 246px;
+    --step: 11px;
   }
 }
 .bookshelf > li {
   display: flex;
   align-items: flex-end;
   height: var(--row-h);
-  padding-bottom: var(--below-books);
+  padding-bottom: var(--plank-h);
+}
+.bookshelf__slot {
+  display: flex;
+  align-items: flex-end;
 }
 
 /* ---- one spine ---- */
 .spine {
-  --rule: var(--band);
+  --serif: 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif;
+  /* the spine is a cylinder: a soft highlight left of centre, dark at both
+     hinges */
+  --round: linear-gradient(
+    to right,
+    rgba(0, 0, 0, 0.34),
+    rgba(0, 0, 0, 0.04) 12%,
+    rgba(255, 255, 255, 0.17) 30%,
+    rgba(255, 255, 255, 0.02) 55%,
+    rgba(0, 0, 0, 0.12) 82%,
+    rgba(0, 0, 0, 0.42)
+  );
+  --cloth: repeating-linear-gradient(
+    to bottom,
+    rgba(255, 255, 255, 0.03) 0 1px,
+    rgba(0, 0, 0, 0.03) 1px 2px,
+    transparent 2px 3px
+  );
   position: relative;
-  /* Flex, not block: in vertical-rl a block label hugs the right edge of the
-     spine. Centring both axes puts the title in the middle of the spine. */
+  /* In vertical-rl a flex row runs down the page: title, then author. */
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  width: calc(var(--w) * var(--slim));
+  writing-mode: vertical-rl;
+  padding: 18px 0 14px;
+  font: 600 calc(10px * var(--slim) + 4px) / calc(16px * var(--slim)) var(--serif);
+  color: var(--ink);
+  text-align: center;
+  text-decoration: none;
+  -webkit-font-smoothing: antialiased;
+  border-radius: 3px 3px 1px 1px;
+  background-color: var(--fill);
+  background-image: var(--round), var(--cloth);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    2px 0 4px -1px rgba(0, 0, 0, 0.6),
+    0 2px 2px rgba(0, 0, 0, 0.55);
+  transition:
+    transform 0.18s ease,
+    box-shadow 0.18s ease,
+    filter 0.18s ease;
+}
+.spine__title {
+  flex: 1 1 0;
+  min-height: 0;
   display: flex;
   align-items: center;
   justify-content: center;
-  box-sizing: border-box;
-  writing-mode: vertical-rl;
-  font:
-    500 12px/1.25 'Roboto Mono',
-    monospace;
-  color: rgba(244, 244, 245, 0.92);
-  -webkit-font-smoothing: antialiased;
-  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.5);
-  padding: 26px 0 22px;
-  text-align: center;
-  text-decoration: none;
-  border-radius: 2px 2px 1px 1px;
-  background-color: var(--fill);
-  background-image:
-    /* head and tail rules in the paired band colour */
-    linear-gradient(var(--rule), var(--rule)),
-    linear-gradient(var(--rule), var(--rule)),
-    /* cloth weave */
-      repeating-linear-gradient(
-        to bottom,
-        rgba(255, 255, 255, 0.035) 0 1px,
-        transparent 1px 3px
-      ),
-    /* the spine is a cylinder: lit on the left, falling off to the right */
-      linear-gradient(
-        to right,
-        rgba(255, 255, 255, 0.16),
-        rgba(255, 255, 255, 0.05) 22%,
-        rgba(0, 0, 0, 0) 52%,
-        rgba(0, 0, 0, 0.26) 86%,
-        rgba(0, 0, 0, 0.48)
-      );
-  background-repeat: no-repeat, no-repeat, repeat, no-repeat;
-  background-size:
-    100% 1px,
-    100% 1px,
-    100% 3px,
-    100% 100%;
-  background-position:
-    0 20px,
-    0 calc(100% - 18px),
-    0 0,
-    0 0;
-  box-shadow:
-    inset 1px 0 0 rgba(255, 255, 255, 0.12),
-    inset -1px 0 0 rgba(0, 0, 0, 0.5),
-    inset 5px 0 6px -4px rgba(0, 0, 0, 0.55),
-    0 2px 2px rgba(0, 0, 0, 0.6);
-  transition:
-    transform 0.15s ease,
-    box-shadow 0.15s ease,
-    filter 0.15s ease;
-}
-/* The page block, seen from a little above: the boards overhang it. */
-.spine::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 3px;
-  right: 3px;
-  height: 6px;
-  border-radius: 1px;
-  background: linear-gradient(to right, #a89f85, #d6cdb3 45%, #b3aa90);
-  box-shadow:
-    inset 0 -1px 0 rgba(0, 0, 0, 0.35),
-    0 1px 1px rgba(0, 0, 0, 0.45);
-}
-/* Publisher's mark at the foot. */
-.spine::after {
-  content: '\25C6';
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 8px;
-  writing-mode: horizontal-tb;
-  font-size: 7px;
-  line-height: 1;
-  text-align: center;
-  text-shadow: none;
-  color: color-mix(in srgb, var(--band), #fff 40%);
 }
 .spine__label {
-  /* In vertical-rl a wrapped line is a new column to the left, so a wide
-     spine carries two or three lines down it the way a real one does. The
-     clamp adds the ellipsis on the last one. */
+  /* A wrapped line is a new column to the left, as on a real wide spine. The
+     clamp adds the ellipsis to the last one. */
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: var(--lines, 1);
   overflow: hidden;
-  text-overflow: ellipsis;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
   max-height: 100%;
 }
-
-/* 1: a paper label pasted on the spine */
-.spine[data-style='1'] .spine__label {
-  height: auto;
-  max-height: 100%;
-  box-sizing: border-box;
-  padding: 8px 2px;
-  border-radius: 2px;
-  background: rgba(255, 255, 255, 0.08);
-  box-shadow:
-    inset 0 0 0 1px rgba(255, 255, 255, 0.14),
-    0 1px 2px rgba(0, 0, 0, 0.4);
-}
-
-/* 2: gilt lettering between double foil rules */
-.spine[data-style='2'] {
-  --rule: rgba(229, 201, 122, 0.8);
-  color: #e6ca7d;
-  font-size: 11px;
-  letter-spacing: 0.08em;
+.spine__author {
+  flex: none;
+  max-height: 88px;
+  margin-top: 8px;
+  padding-top: 7px;
+  overflow: hidden;
+  white-space: nowrap;
+  font: 600 9px/12px 'Roboto Mono', monospace;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
-  text-shadow:
-    0 0 1px rgba(0, 0, 0, 0.9),
-    0 1px 0 rgba(0, 0, 0, 0.5);
-  background-image:
-    linear-gradient(
-      var(--rule) 0 1px,
-      transparent 1px 4px,
-      var(--rule) 4px 5px
-    ),
-    linear-gradient(
-      var(--rule) 0 1px,
-      transparent 1px 4px,
-      var(--rule) 4px 5px
-    ),
-    repeating-linear-gradient(
-      to bottom,
-      rgba(255, 255, 255, 0.035) 0 1px,
-      transparent 1px 3px
-    ),
-    linear-gradient(
-      to right,
-      rgba(255, 255, 255, 0.16),
-      rgba(255, 255, 255, 0.05) 22%,
-      rgba(0, 0, 0, 0) 52%,
-      rgba(0, 0, 0, 0.26) 86%,
-      rgba(0, 0, 0, 0.48)
-    );
-  background-size:
-    100% 5px,
-    100% 5px,
-    100% 3px,
-    100% 100%;
-  background-position:
-    0 18px,
-    0 calc(100% - 16px),
-    0 0,
-    0 0;
-}
-.spine[data-style='2']::after {
-  color: #e6ca7d;
 }
 
-/* 3: two-tone, a contrasting block at the head and the title below it */
+/* 1: a paper label pasted round the title */
+.spine[data-style='1'] .spine__title {
+  margin: 0 4px;
+  padding: 4px 0;
+  align-self: stretch;
+  background: var(--band);
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--ink) 45%, transparent),
+    0 0 0 3px var(--band);
+}
+
+/* 2: gilt rules at the head and above the author, lettering in capitals */
+.spine[data-style='2'] {
+  padding-top: 26px;
+  font-size: calc(10px * var(--slim) + 2px);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  background-image:
+    linear-gradient(
+      transparent 12px,
+      var(--ink) 12px 13px,
+      transparent 13px 16px,
+      var(--ink) 16px 18px,
+      transparent 18px calc(100% - 9px),
+      var(--ink) calc(100% - 9px) calc(100% - 7px),
+      transparent calc(100% - 7px)
+    ),
+    var(--round), var(--cloth);
+}
+
+/* 3: two-tone, a block of the paired shade at the head; a modern paperback */
 .spine[data-style='3'] {
-  --rule: rgba(255, 255, 255, 0.18);
-  padding-top: 56px;
+  padding-top: 42px;
+  font:
+    600 calc(8px * var(--slim) + 4px) / calc(16px * var(--slim)) 'Avenir Next',
+    'Segoe UI',
+    system-ui,
+    sans-serif;
   background-image:
-    linear-gradient(var(--rule), var(--rule)),
-    linear-gradient(var(--band), var(--band)),
-    repeating-linear-gradient(
-      to bottom,
-      rgba(255, 255, 255, 0.035) 0 1px,
-      transparent 1px 3px
-    ),
+    var(--round), var(--cloth),
     linear-gradient(
-      to right,
-      rgba(255, 255, 255, 0.16),
-      rgba(255, 255, 255, 0.05) 22%,
-      rgba(0, 0, 0, 0) 52%,
-      rgba(0, 0, 0, 0.26) 86%,
-      rgba(0, 0, 0, 0.48)
+      var(--band) 30px,
+      color-mix(in srgb, var(--ink) 55%, transparent) 30px 31px,
+      transparent 31px
     );
-  background-repeat: no-repeat, no-repeat, repeat, no-repeat;
-  background-size:
-    100% 1px,
-    100% 46px,
-    100% 3px,
-    100% 100%;
-  background-position:
-    0 46px,
-    0 0,
-    0 0,
-    0 0;
 }
 
-/* lean, hover, focus. The lean pivots on the bottom-left corner so the top
+/* Lean, hover, focus. The lean pivots on the bottom-left corner so the top
    swings left onto the neighbour; the margin is the room that swing needs
-   (sin 6deg * height). The hover lives on the <li>, which does not move: a
+   (sin 5deg * height). The hover lives on the slot, which does not move: a
    hover on the lifting <a> drops out under a cursor near its foot and
    flickers. */
 .spine--lean {
-  transform: rotate(-6deg);
+  transform: rotate(-5deg);
   transform-origin: bottom left;
-  margin-left: calc(var(--book-h) * 0.105);
-  background-image: linear-gradient(
-    to right,
-    rgba(255, 255, 255, 0.16),
-    rgba(255, 255, 255, 0.05) 22%,
-    rgba(0, 0, 0, 0) 52%,
-    rgba(0, 0, 0, 0.26) 86%,
-    rgba(0, 0, 0, 0.48)
-  );
-  background-size: 100% 100%;
-  box-shadow:
-    inset 1px 0 0 rgba(255, 255, 255, 0.12),
-    inset -1px 0 0 rgba(0, 0, 0, 0.5),
-    -4px 2px 6px rgba(0, 0, 0, 0.55),
-    0 2px 2px rgba(0, 0, 0, 0.6);
+  margin-left: calc(var(--book-h) * 0.08);
+  margin-right: 3px;
 }
-.bookshelf > li:hover > .spine,
+.bookshelf__slot:hover > .spine,
 .spine:focus-visible {
-  transform: translateY(-7px);
-  filter: brightness(1.14);
+  transform: translateY(-10px);
+  filter: brightness(1.1);
   box-shadow:
-    inset 1px 0 0 rgba(255, 255, 255, 0.14),
-    inset -1px 0 0 rgba(0, 0, 0, 0.5),
-    3px 0 6px -1px rgba(0, 0, 0, 0.7),
-    0 10px 10px -4px rgba(0, 0, 0, 0.75);
+    inset 0 1px 0 rgba(255, 255, 255, 0.35),
+    4px 0 8px -1px rgba(0, 0, 0, 0.7),
+    0 12px 10px -4px rgba(0, 0, 0, 0.7);
 }
-.bookshelf > li:hover > .spine--lean,
+.bookshelf__slot:hover > .spine--lean,
 .spine--lean:focus-visible {
-  transform: rotate(-6deg) translateY(-7px);
+  transform: rotate(-5deg) translateY(-10px);
 }
 .spine:focus-visible {
   outline: 2px solid #34d399;
@@ -514,46 +434,29 @@ p img {
   }
 }
 
-/* the bookend: an L of brushed metal, foot tucked under the last book */
-.bookshelf__end {
-  position: relative;
-  width: 8px;
-  margin-left: 6px;
-}
-.bookshelf__end::after {
-  content: '';
-  display: block;
-  width: 7px;
-  height: calc(var(--h1) - 16px);
-  border-radius: 2px 2px 0 0;
-  background: linear-gradient(to right, #8b8b94, #5b5b63 40%, #3f3f46);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.25),
-    2px 0 3px rgba(0, 0, 0, 0.6);
-}
-.bookshelf__end::before {
-  content: '';
-  position: absolute;
-  right: 1px;
-  bottom: var(--below-books);
-  width: 30px;
-  height: 3px;
-  border-radius: 1px 0 0 0;
-  background: linear-gradient(to right, #6b6b73, #8b8b94);
-  box-shadow: 0 1px 1px rgba(0, 0, 0, 0.6);
+.bookshelf__plant {
+  flex: none;
+  margin-left: 14px;
+  filter: drop-shadow(3px 1px 3px rgba(0, 0, 0, 0.55));
 }
 
 .bookshelf > li.bookshelf__tip {
-  display: block;
-  height: auto;
-  padding: 0.25rem 0.5rem;
-}
-.bookshelf__tip {
   position: absolute;
   z-index: 10;
+  display: block;
   width: min(20rem, 100%);
+  height: auto;
+  padding: 0.5rem 0.75rem;
+  transform: translateY(-100%);
   pointer-events: none;
   white-space: normal;
+  font-size: 0.75rem;
+  line-height: 1.1rem;
+  background: #18181b;
+  border: 1px solid #3f3f46;
+  border-left-width: 3px;
+  border-radius: 4px;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.65);
 }
 
 /* The loose peg on /workshop/, rattling in its hole. */
