@@ -99,6 +99,12 @@ const urls = [
     priority: '0.6',
     changefreq: 'weekly',
   },
+  // The 3D-print projects, on an interactive print bed.
+  {
+    loc: `${SITE_URL}/workshop/`,
+    priority: '0.7',
+    changefreq: 'monthly',
+  },
 ].filter((u) => !EXCLUDED.some((e) => u.loc === `${SITE_URL}${e}`));
 
 const sitemap = `<?xml version="1.0" encoding="UTF-8"?>
@@ -172,6 +178,7 @@ ${posts.map((p) => `- [${p.title}](${SITE_URL}/${p.slug}/): ${p.description}`).j
 
 ## Projects
 
+- [workshop](${SITE_URL}/workshop/): 3D-print projects on an interactive print bed
 ${SUB_APPS.map((a) => `- [${a}](${SITE_URL}/${a}/)`).join('\n')}
 `;
 fs.writeFileSync(path.join(PUBLIC_DIR, 'llms.txt'), llms);

@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-This is a statically-generated blog/portfolio site built with Next.js, MDX, and Decap CMS. Content is Git-backed with automated Jenkins deployment to NGINX via Cloudflare Tunnel. The homepage alternates hand-listed grids of things you can open with lists of things to read: `~/work` (live products), then `~/blog` (build stories, `devlog: true`), then `~/play` (games and generative art), then `~/all` as the complete archive.
+This is a statically-generated blog/portfolio site built with Next.js, MDX, and Decap CMS. Content is Git-backed with automated Jenkins deployment to NGINX via Cloudflare Tunnel. The homepage alternates hand-listed grids of things you can open with lists of things to read: `~/work` (live products), then `~/blog` (build stories, `devlog: true`), then `~/play` (games and generative art), then `~/workshop` (3D prints), then `~/all` as the complete archive.
 
 ## Development Commands
 
@@ -84,6 +84,36 @@ tag name, sets the spine colour), `added` (orders the shelf, newest first),
 - `content/bookshelf.yml` is in `.prettierignore` so `npm run format`, the
   title script and Decap do not take turns reformatting it. Dates are loaded as
   strings (js-yaml `CORE_SCHEMA`), so quoted and unquoted dates behave the same.
+
+### Workshop
+
+`/workshop/` shows the 3D-print projects from `~/_art` on an interactive print
+bed (print layer by layer, scrub, explode, recolour), plus a
+shelf, a pegboard of tools and a peg-and-hole fit toy. The homepage has a
+`~/workshop` window between `~/play` and `~/bookshelf` with six of them, and a
+Workshop tile in `~/play`.
+
+- **Words** live in `lib/workshop.ts`. `status` says only what the project's own
+  README can back up; leave it out when the README does not say. Link only pages
+  that are already public.
+- **Models** are baked by hand with `scripts/bake-workshop.py` on the laptop that
+  has `~/_art` and Blender, and the output is committed (`public/workshop/`,
+  `content/workshop-models.json`). Vercel never runs it. They are simplified for
+  viewing and are not printable files.
+- **Adding a project**: a recipe in the baker, an entry in `PROJECTS`, then
+  `npm test`, which checks that the two lists and the binary files agree.
+- **Versions**: old or sibling models of one project go in its `versions` list,
+  the project's own slug first. Each has its own recipe and shows as a button
+  under the blurb, not as a shelf tile.
+- **Light**: a model listed in `LIGHTS` in the baker gets an LED the page can
+  switch on. Coit Tower is first in `PROJECTS`, so the page opens on it, lit.
+- **Bought parts** (LED, lighter, magnets, the Inky board) are marked `ref` or
+  `ghost` in the project's preview and baked as `bought`. They are never printed
+  or recoloured: they slide in once the print is done.
+- `lib/workshopScene.ts` is the three.js side with no React in it. It is loaded
+  with a dynamic `import()`, so nothing else on the site pays for it, and it
+  stops drawing when scrolled out of view.
+- `/workshop/#<slug>` opens with that project on the bed.
 
 ### MDX Processing Pipeline
 
@@ -180,6 +210,7 @@ apex redirect) is therefore not in effect yet.
 
 ### Styling
 
+- **`pages/workshop.tsx`**: The 3D-print showcase. Indexable, in the sitemap. See Workshop above.
 - **`pages/bookshelf.tsx`**: The full reading list, shelves plus a plain list. Indexable, in the sitemap. See Bookshelf above.
 - **Tailwind CSS**: Primary styling system with custom theme
 - **Typography**: `@tailwindcss/typography` for prose content
