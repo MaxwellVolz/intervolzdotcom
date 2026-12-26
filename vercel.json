@@ -14,7 +14,12 @@
       "permanent": true
     },
     {
-      "source": "/crazytaxi/:path*",
+      "source": "/crazytaxi",
+      "destination": "https://wayne-mo.vercel.app/",
+      "permanent": false
+    },
+    {
+      "source": "/crazytaxi/(.*)",
       "destination": "https://wayne-mo.vercel.app/",
       "permanent": false
     }
