@@ -12,7 +12,7 @@ export async function getStaticProps() {
 
 // 150 to 160 characters, checked by the SEO script's convention for posts.
 const DESCRIPTION =
-  'Articles and blog posts worth reading, shelved as I find them. Browse the spines, coloured by topic, or switch to a plain list with every description.';
+  'Articles and blog posts worth reading, saved as I find them. Search by title, author or topic, and see what each one is about before opening it up.';
 
 export default function BookshelfPage({ books }: { books: Book[] }) {
   // The homepage paints the page edges this colour too; match it so the two
