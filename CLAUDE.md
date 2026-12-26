@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-This is a statically-generated blog/portfolio site built with Next.js, MDX, and Decap CMS. Content is Git-backed with automated Jenkins deployment to NGINX via Cloudflare Tunnel. The homepage alternates hand-listed grids of things you can open with lists of things to read: `~/work` (live products), then `~/blog` (build stories, `devlog: true`), then `~/play` (games and generative art), then `~/workshop` (3D prints), then `~/all` as the complete archive.
+This is a statically-generated blog/portfolio site built with Next.js, MDX, and Decap CMS. Content is Git-backed with automated Jenkins deployment to NGINX via Cloudflare Tunnel. The homepage alternates hand-listed grids of things you can open with lists of things to read: `~/utilities` (live products), then `~/blog` (build stories, `devlog: true`), then `~/play` (games and generative art), then `~/workshop` (3D prints), then `~/all` as the complete archive.
 
 ## Development Commands
 
@@ -197,8 +197,8 @@ apex redirect) is therefore not in effect yet.
 
 ### Page Organization
 
-- **`pages/index.tsx`**: Homepage. Holds `ZONES` (hand-listed grids: `~/work`, `~/play`) and `SECTIONS` (one `ls`-styled article bucket, `~/blog/`, filtered on `devlog: true`). They interleave rather than grouping, so the page order is the call order in the return: `renderZone('~/work')`, the sections, `renderZone('~/play')`, then `renderAll()` for the full paged archive. Also holds the `TAG_COLORS` map.
-  A live product is a `ZONES` item, never a post flag: `~/work` answers "what is running," which is a fact about a URL. A zone item with `draft: true` keeps its URL and preview in the list but renders nowhere and is left out of the count.
+- **`pages/index.tsx`**: Homepage. Holds `ZONES` (hand-listed grids: `~/utilities`, `~/play`) and `SECTIONS` (one `ls`-styled article bucket, `~/blog/`, filtered on `devlog: true`). They interleave rather than grouping, so the page order is the call order in the return: `renderZone('~/utilities')`, the sections, `renderZone('~/play')`, then `renderAll()` for the full paged archive. Also holds the `TAG_COLORS` map.
+  A live product is a `ZONES` item, never a post flag: `~/utilities` answers "what is running," which is a fact about a URL. A zone item with `draft: true` keeps its URL and preview in the list but renders nowhere and is left out of the count.
 - **`pages/[slug].tsx`**: Individual blog post template
 - **Decap CMS**: served statically from `public/admin/` (there is no `pages/admin.tsx`)
 - **`components/layout/`**: IDE-themed layout components (unused in current build).

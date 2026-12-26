@@ -45,7 +45,7 @@ type Section = {
 };
 
 // The curated bucket, a list of ARTICLES. A product is not an article, so it is
-// not here -- it is an item in the ~/work zone, because a product is a thing you
+// not here -- it is an item in the ~/utilities zone, because a product is a thing you
 // open, not a thing you read about.
 //
 // One bucket now, not three. ~/work and ~/tutorials were article filters that
@@ -65,24 +65,24 @@ const SECTIONS: Section[] = [
 const ALL_PAGE_SIZE = 8;
 
 // Zones are hand-listed grids of things you can open, not filters over posts.
-// Two of them: ~/work is what someone can use, ~/play is what someone can mess
+// Two of them: ~/utilities is what someone can use, ~/play is what someone can mess
 // with. ~/games and ~/art used to be separate on the theory that playing and
 // looking are different asks, but that put two items under one heading and
 // three under another, and nobody arrives choosing between them. Earth is
 // parked -- restore it to ~/play by uncommenting the entry.
 //
-// ~/work is deliberately not a post filter. It answers "what is running right
+// ~/utilities is deliberately not a post filter. It answers "what is running right
 // now," which is a fact about a URL, not about whether an article got written.
 // The old ~/work bucket filtered posts on a `work: true` flag and answered a
 // different question, who paid for it, which is why it is gone rather than
 // folded in here.
 //
-// An item marked `draft: true` is not running yet: it stays in the list so the
+// An item marked `draft: true` is hidden for now: it stays in the list so the
 // URL and preview survive, but it renders nowhere and is not counted.
 const ZONES = [
   {
-    dir: '~/work',
-    noun: 'products',
+    dir: '~/utilities',
+    noun: 'tools',
     verb: 'open',
     items: [
       {
@@ -105,6 +105,7 @@ const ZONES = [
         url: 'https://slashwork.sh',
         preview: '/live/slashwork_preview.png',
         label: 'slashwork',
+        draft: true,
       },
     ],
   },
@@ -115,35 +116,36 @@ const ZONES = [
     items: [
       {
         url: 'https://playcatch.net',
-        preview: '/games/playcatch_preview.png',
+        preview: '/games/playcatch_preview.webp',
         label: 'PlayCatch',
       },
       {
         url: 'https://cuedle.com',
-        preview: '/games/cuedle_preview.png',
+        preview: '/games/cuedle_preview.webp',
         label: 'Cuedle',
       },
       {
-        url: 'https://waynemo.com',
-        preview: '/games/waynemo_preview.png',
+        // waynemo.com still points at the old, dead tunnel; switch back once its DNS moves.
+        url: 'https://wayne-mo.vercel.app',
+        preview: '/games/waynemo_preview.webp',
         label: 'Wayne Mo',
       },
       {
         url: '/axisrecall',
-        preview: '/games/axisrecall_preview.png',
+        preview: '/games/axisrecall_preview.webp',
         label: 'Axis Recall',
       },
       {
         url: '/sollewitt',
-        preview: '/games/sol_preview.png',
+        preview: '/games/sol_preview.webp',
         label: 'Sol LeWitt',
       },
       {
         url: '/wassuh',
-        preview: '/games/wassuh_preview.png',
+        preview: '/games/wassuh_preview.webp',
         label: 'Coit Cache',
       },
-      { url: '/room', preview: '/games/room_preview.png', label: 'Room' },
+      { url: '/room', preview: '/games/room_preview.webp', label: 'Room' },
       {
         url: '/workshop/',
         preview: '/games/workshop_preview.webp',
@@ -342,7 +344,7 @@ export default function V2Home({
     </li>
   );
 
-  // ~/work renders above the writing, so the first thing under the header is
+  // ~/utilities renders above the writing, so the first thing under the header is
   // what is actually running rather than what has been written about it. One
   // section left and one call site, but keep this extracted: it was duplicated
   // once already and the two copies drifted.
@@ -361,7 +363,7 @@ export default function V2Home({
   };
 
   // Looked up by dir rather than mapped, because the two zones no longer sit
-  // next to each other: ~/work leads and ~/play follows the writing. The page
+  // next to each other: ~/utilities leads and ~/play follows the writing. The page
   // order is the call order in the return below.
   const renderZone = (dir: string) => {
     const zone = ZONES.find((z) => z.dir === dir);
@@ -433,10 +435,7 @@ export default function V2Home({
     return (
       <div className="mt-8">
         <TerminalWindow title="mvolz@intervolz: ~/bookshelf">
-          <Bookshelf
-            books={books}
-            limit={BOOKSHELF_HOME_LIMIT}
-          />
+          <Bookshelf books={books} limit={BOOKSHELF_HOME_LIMIT} />
           <Link
             href="/bookshelf"
             className="mt-4 inline-block text-emerald-400 hover:bg-emerald-500/10 hover:text-emerald-300"
@@ -571,7 +570,7 @@ export default function V2Home({
           </div>
         </TerminalWindow>
 
-        {renderZone('~/work')}
+        {renderZone('~/utilities')}
 
         {SECTIONS.map(renderSection)}
 
