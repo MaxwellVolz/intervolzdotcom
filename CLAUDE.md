@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-This is a statically-generated blog/portfolio site built with Next.js, MDX, and Decap CMS. Content is Git-backed with automated Jenkins deployment to NGINX via Cloudflare Tunnel. The homepage alternates hand-listed grids of things you can open with lists of things to read: `~/utilities` (live products), then `~/blog` (build stories, `devlog: true`), then `~/play` (games), then `~/art` (generative art and 3D), then `~/workshop` (3D prints), then `~/all` as the complete archive.
+This is a statically-generated blog/portfolio site built with Next.js, MDX, and Decap CMS. Content is Git-backed with automated Jenkins deployment to NGINX via Cloudflare Tunnel. The homepage alternates hand-listed grids of things you can open with lists of things to read: `~/utilities` (live products), then `~/blog` (build stories, `devlog: true`), then `~/play` (games), then `~/art` (generative art and 3D), then `~/bookshelf` (things to read elsewhere), then `~/all` as the complete archive.
 
 ## Development Commands
 
@@ -54,10 +54,10 @@ npm run bookshelf
 
 ### Bookshelf
 
-A curated reading list of other people's articles, rendered as book spines on
-shelves. The source is one file, `content/bookshelf.yml`, a map with an `items`
+A curated reading list of other people's articles, shown as a
+searchable list with a preview pane. The source is one file, `content/bookshelf.yml`, a map with an `items`
 list. `url` is the only required field; `note` (one line), `category` (a post
-tag name, sets the spine colour), `added` (orders the shelf, newest first),
+tag name, sets its colour), `added` (orders the shelf, newest first),
 `title` and `author` are optional.
 
 - **Titles are fetched, not typed.** `scripts/fetch-bookshelf-titles.mjs` runs
@@ -65,22 +65,22 @@ tag name, sets the spine colour), `added` (orders the shelf, newest first),
   `title`, and writes them back into the YAML. A local `npm run build` or
   `npm run bookshelf` pins titles for you to commit; on Vercel the write-back
   is discarded and missing titles are refetched each build. A failed fetch is
-  never fatal: the spine shows the hostname plus first path segment instead.
+  never fatal: the entry shows the hostname plus first path segment instead.
   Set `title:` by hand to override a site's junk title.
 - **Adding from a phone**: the Decap "Bookshelf" collection in
   `public/admin/config.yml` edits the same file. Adding from a laptop: paste a
   block into the YAML and push.
 - **Where it renders**: a `~/bookshelf` terminal window on the homepage between
-  `~/workshop` and `~/all` (newest 18, hidden while the file is empty), and every
-  book at `/bookshelf/` (`pages/bookshelf.tsx`). Both have a Shelf / List switch
-  (remembered in `localStorage`); the list shows the notes inline, and both views
-  are always in the HTML. On touch the first tap on a spine shows its card and
-  the second opens it. `components/Bookshelf.tsx` renders all of it; `lib/bookshelf.ts` holds the palette,
-  sort and spine geometry (unit-tested with `npm test`); `lib/getBookshelf.ts`
-  reads the file in `getStaticProps`.
+  `~/art` and `~/all` (newest 10, hidden while the file is empty), and every entry
+  at `/bookshelf/` (`pages/bookshelf.tsx`). Both are `components/Bookshelf.tsx`, a
+  fuzzy-finder layout: a filter prompt, titles, and a preview pane for the
+  selected one (on phones the note sits under the title instead). The homepage
+  filter searches every entry, not just the ten shown. `lib/bookshelf.ts` holds
+  the topic colours, sort and filter (unit-tested with `npm test`);
+  `lib/getBookshelf.ts` reads the file in `getStaticProps`.
 - **Adding a category**: one line in `CATEGORY_FAMILY` in `lib/bookshelf.ts`
-  (maps the tag to one of six colour families, each with three bindings) and one option in the
-  Decap select, plus a `TAG_COLORS` entry if posts use the tag too.
+  (maps the tag to one of six colours) and one option in the Decap select, plus a
+  `TAG_COLORS` entry if posts use the tag too.
 - `content/bookshelf.yml` is in `.prettierignore` so `npm run format`, the
   title script and Decap do not take turns reformatting it. Dates are loaded as
   strings (js-yaml `CORE_SCHEMA`), so quoted and unquoted dates behave the same.
@@ -89,9 +89,8 @@ tag name, sets the spine colour), `added` (orders the shelf, newest first),
 
 `/workshop/` shows the 3D-print projects from `~/_art` on an interactive print
 bed (print layer by layer, scrub, explode, recolour), plus a
-shelf, a pegboard of tools and a peg-and-hole fit toy. The homepage has a
-`~/workshop` window between `~/art` and `~/bookshelf` with six of them, and a
-Workshop tile in `~/art`.
+shelf, a pegboard of tools and a peg-and-hole fit toy. The homepage links it
+from the Workshop tile in `~/art`.
 
 - **Words** live in `lib/workshop.ts`. `status` says only what the project's own
   README can back up; leave it out when the README does not say. Link only pages

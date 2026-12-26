@@ -1,5 +1,5 @@
-// Pure logic for the bookshelf: the YAML shape, the palette, the sort and the
-// spine geometry. No fs here so Node can run it directly under `node --test`;
+// Pure logic for the bookshelf: the YAML shape, the topic colours, the
+// sort and the filter. No fs here so Node can run it directly under `node --test`;
 // the file read lives in getBookshelf.ts.
 import yaml from 'js-yaml';
 
@@ -12,93 +12,22 @@ export type BookshelfEntry = {
   author?: string;
 };
 
-export type Cover = {
-  /** Cloth colour. */
-  fill: string;
-  /** The paired shade for rules, blocks and labels. */
-  band: string;
-  /** Lettering, at least 4.5:1 on both fill and band. */
-  ink: string;
+export type Book = BookshelfEntry & {
+  displayTitle: string;
+  /** Topic colour, bright enough to read as text on the dark page. */
+  accent: string;
 };
 
-export type Book = BookshelfEntry &
-  Cover & {
-    displayTitle: string;
-    /** What fits on a spine: long titles lose their subtitle. */
-    spineTitle: string;
-    /** Topic colour, bright enough to read as text on the dark page. */
-    accent: string;
-    heightVariant: 0 | 1 | 2 | 3 | 4;
-    /** Which spine design the CSS draws: 0 plain, 1 label, 2 gilt, 3 two-tone. */
-    labelStyle: 0 | 1 | 2 | 3;
-    /** How many lines the title runs down the spine; the CSS clamps to this. */
-    lines: 1 | 2 | 3;
-    width: number;
-    leans: boolean;
-  };
+export const PALETTE = {
+  emerald: '#6ee7b7',
+  cyan: '#7dd3fc',
+  violet: '#c4b5fd',
+  amber: '#fcd34d',
+  rose: '#fda4af',
+  zinc: '#d4d4d8',
+} as const;
 
-// Roughly how many glyphs fit down a spine between the head and the author.
-const CHARS_PER_LINE = 14;
-const LINE_WIDTH = 16;
-const SPINE_MIN = 30;
-// Titles longer than this drop their subtitle on the spine.
-const SPINE_TITLE_MAX = 40;
-
-// Three bindings per topic: two deep cloths and one pale one, so a run of books
-// on the same subject still looks like different books. The contrast of every
-// ink is checked in bookshelf.test.ts.
-export const PALETTE: Record<string, { accent: string; covers: Cover[] }> = {
-  emerald: {
-    accent: '#6ee7b7',
-    covers: [
-      { fill: '#1f5a45', band: '#17452f', ink: '#f5ecd3' },
-      { fill: '#3f5f2c', band: '#2e4820', ink: '#f5ecd3' },
-      { fill: '#b7cba6', band: '#cfdcbf', ink: '#1b3527' },
-    ],
-  },
-  cyan: {
-    accent: '#7dd3fc',
-    covers: [
-      { fill: '#1c4f70', band: '#143b55', ink: '#f3ecd9' },
-      { fill: '#1f5f66', band: '#16484e', ink: '#f3ecd9' },
-      { fill: '#a5c6cf', band: '#c3dade', ink: '#12303c' },
-    ],
-  },
-  violet: {
-    accent: '#c4b5fd',
-    covers: [
-      { fill: '#43397f', band: '#312a62', ink: '#f3ebdc' },
-      { fill: '#663f78', band: '#4d2f5c', ink: '#f3ebdc' },
-      { fill: '#c6b9da', band: '#dad1e7', ink: '#2c2150' },
-    ],
-  },
-  amber: {
-    accent: '#fcd34d',
-    covers: [
-      { fill: '#87440f', band: '#66330b', ink: '#faeed2' },
-      { fill: '#69401f', band: '#4e2f16', ink: '#faeed2' },
-      { fill: '#dfae4c', band: '#edca82', ink: '#38210a' },
-    ],
-  },
-  rose: {
-    accent: '#fda4af',
-    covers: [
-      { fill: '#8a2a35', band: '#691f28', ink: '#f8ead6' },
-      { fill: '#6d2446', band: '#521a34', ink: '#f8ead6' },
-      { fill: '#dfa390', band: '#edc3b5', ink: '#451520' },
-    ],
-  },
-  zinc: {
-    accent: '#d4d4d8',
-    covers: [
-      { fill: '#3b4048', band: '#2b2f36', ink: '#f1ece0' },
-      { fill: '#524c45', band: '#3d3833', ink: '#f1ece0' },
-      { fill: '#ddd5c1', band: '#ece6d8', ink: '#2b2722' },
-    ],
-  },
-};
-
-type Family = 'emerald' | 'cyan' | 'violet' | 'amber' | 'rose' | 'zinc';
+type Family = keyof typeof PALETTE;
 
 // Same names as TAG_COLORS in pages/index.tsx, collapsed to the nearest of the
 // six families. Add a category here and in the Decap select in
@@ -136,15 +65,12 @@ export const CATEGORY_FAMILY: Record<string, Family> = {
 
 export const CATEGORIES: string[] = Object.keys(CATEGORY_FAMILY);
 
-// FNV-1a, 32-bit, non-negative. Stable across builds so a book keeps its
-// height and lean forever.
-export function hashString(s: string): number {
-  let h = 0x811c9dc5;
-  for (let i = 0; i < s.length; i++) {
-    h ^= s.charCodeAt(i);
-    h = Math.imul(h, 0x01000193);
+export function hostOf(url: string): string {
+  try {
+    return new URL(url).hostname.replace(/^www\./, '');
+  } catch {
+    return '';
   }
-  return h >>> 0;
 }
 
 export function fallbackTitle(url: string): string {
@@ -158,49 +84,12 @@ export function fallbackTitle(url: string): string {
   }
 }
 
-// "tmux + Claude Code: Sessions, send-keys, and the Ceiling" is a title page,
-// not a spine. Only cut when what is left still names the thing.
-export function spineTitle(fullTitle: string): string {
-  // Browsers set a curly apostrophe upright in vertical text, with a gap round
-  // it ("Don ’ t"); the straight one rotates with the letters.
-  const title = fullTitle.replace(/[‘’]/g, "'");
-  if (title.length <= SPINE_TITLE_MAX) return title;
-  const head = title.split(/:\s|\s\(/)[0].trim();
-  return head.length >= 12 ? head : title;
-}
-
-export function spineColors(
-  category?: string,
-  url = ''
-): Cover & { accent: string } {
+export function accentFor(category?: string): string {
   // hasOwn, not a bare lookup: `constructor` is a category name someone could
   // type, and it must land on zinc rather than on Object.prototype.
-  const fam: Family =
-    category && Object.hasOwn(CATEGORY_FAMILY, category)
-      ? CATEGORY_FAMILY[category]
-      : 'zinc';
-  const { accent, covers } = PALETTE[fam];
-  return { accent, ...covers[(hashString(url) >>> 12) % covers.length] };
-}
-
-export function spineGeometry(
-  url: string,
-  title: string
-): Pick<Book, 'heightVariant' | 'labelStyle' | 'lines' | 'width' | 'leans'> {
-  const hash = hashString(url);
-  const lines = Math.min(
-    3,
-    Math.max(1, Math.ceil(title.length / CHARS_PER_LINE))
-  ) as 1 | 2 | 3;
-  // A three-line title needs the room, so it only gets the taller bindings.
-  const heightVariant = lines === 3 ? 2 + ((hash >>> 3) % 3) : (hash >>> 3) % 5;
-  return {
-    lines,
-    width: SPINE_MIN + (lines - 1) * LINE_WIDTH + (hash % 9),
-    heightVariant: heightVariant as Book['heightVariant'],
-    labelStyle: ((hash >>> 9) % 4) as 0 | 1 | 2 | 3,
-    leans: (hash >>> 6) % 6 === 0,
-  };
+  return category && Object.hasOwn(CATEGORY_FAMILY, category)
+    ? PALETTE[CATEGORY_FAMILY[category]]
+    : PALETTE.zinc;
 }
 
 // Newest first; file order breaks ties; undated entries sink to the bottom.
@@ -215,20 +104,30 @@ export function sortEntries<T extends BookshelfEntry>(items: T[]): T[] {
 }
 
 export function toBooks(items: BookshelfEntry[]): Book[] {
-  return sortEntries(items).map((e, i) => {
-    const displayTitle = e.title || fallbackTitle(e.url);
-    const onSpine = spineTitle(displayTitle);
-    const geometry = spineGeometry(e.url, onSpine);
-    return {
-      ...e,
-      displayTitle,
-      spineTitle: onSpine,
-      ...spineColors(e.category, e.url),
-      ...geometry,
-      // Books lean left onto their neighbour. The first book has none, so a
-      // lean there reads as falling off the shelf.
-      leans: i === 0 ? false : geometry.leans,
-    };
+  return sortEntries(items).map((e) => ({
+    ...e,
+    displayTitle: e.title || fallbackTitle(e.url),
+    accent: accentFor(e.category),
+  }));
+}
+
+// Curly quotes in a title should match the straight ones people type.
+const plain = (s: string) => s.toLowerCase().replace(/[‘’]/g, "'");
+
+/** Every word has to appear somewhere; `#ai` matches topics starting with ai. */
+export function filterBooks(books: Book[], query: string): Book[] {
+  const words = plain(query).split(/\s+/).filter(Boolean);
+  if (words.length === 0) return books;
+  return books.filter((b) => {
+    const topic = plain(b.category ?? '');
+    const text = plain(
+      [b.displayTitle, b.author, b.note, b.category, hostOf(b.url)].join(' ')
+    );
+    return words.every((w) =>
+      w.length > 1 && w.startsWith('#')
+        ? topic.startsWith(w.slice(1))
+        : text.includes(w)
+    );
   });
 }
 
