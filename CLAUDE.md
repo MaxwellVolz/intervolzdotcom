@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-This is a statically-generated blog/portfolio site built with Next.js, MDX, and Decap CMS. Content is Git-backed with automated Jenkins deployment to NGINX via Cloudflare Tunnel. The homepage alternates hand-listed grids of things you can open with lists of things to read: `~/utilities` (live products), then `~/blog` (build stories, `devlog: true`), then `~/play` (games and generative art), then `~/workshop` (3D prints), then `~/all` as the complete archive.
+This is a statically-generated blog/portfolio site built with Next.js, MDX, and Decap CMS. Content is Git-backed with automated Jenkins deployment to NGINX via Cloudflare Tunnel. The homepage alternates hand-listed grids of things you can open with lists of things to read: `~/utilities` (live products), then `~/blog` (build stories, `devlog: true`), then `~/play` (games), then `~/art` (generative art and 3D), then `~/workshop` (3D prints), then `~/all` as the complete archive.
 
 ## Development Commands
 
@@ -71,7 +71,7 @@ tag name, sets the spine colour), `added` (orders the shelf, newest first),
   `public/admin/config.yml` edits the same file. Adding from a laptop: paste a
   block into the YAML and push.
 - **Where it renders**: a `~/bookshelf` terminal window on the homepage between
-  `~/play` and `~/all` (newest 18, hidden while the file is empty), and every
+  `~/workshop` and `~/all` (newest 18, hidden while the file is empty), and every
   book at `/bookshelf/` (`pages/bookshelf.tsx`). Both have a Shelf / List switch
   (remembered in `localStorage`); the list shows the notes inline, and both views
   are always in the HTML. On touch the first tap on a spine shows its card and
@@ -90,8 +90,8 @@ tag name, sets the spine colour), `added` (orders the shelf, newest first),
 `/workshop/` shows the 3D-print projects from `~/_art` on an interactive print
 bed (print layer by layer, scrub, explode, recolour), plus a
 shelf, a pegboard of tools and a peg-and-hole fit toy. The homepage has a
-`~/workshop` window between `~/play` and `~/bookshelf` with six of them, and a
-Workshop tile in `~/play`.
+`~/workshop` window between `~/art` and `~/bookshelf` with six of them, and a
+Workshop tile in `~/art`.
 
 - **Words** live in `lib/workshop.ts`. `status` says only what the project's own
   README can back up; leave it out when the README does not say. Link only pages
@@ -197,7 +197,7 @@ apex redirect) is therefore not in effect yet.
 
 ### Page Organization
 
-- **`pages/index.tsx`**: Homepage. Holds `ZONES` (hand-listed grids: `~/utilities`, `~/play`) and `SECTIONS` (one `ls`-styled article bucket, `~/blog/`, filtered on `devlog: true`). They interleave rather than grouping, so the page order is the call order in the return: `renderZone('~/utilities')`, the sections, `renderZone('~/play')`, then `renderAll()` for the full paged archive. Also holds the `TAG_COLORS` map.
+- **`pages/index.tsx`**: Homepage. Holds `ZONES` (hand-listed grids: `~/utilities`, `~/play`, `~/art`) and `SECTIONS` (one `ls`-styled article bucket, `~/blog/`, filtered on `devlog: true`). They interleave rather than grouping, so the page order is the call order in the return: `renderZone('~/utilities')`, the sections, `renderZone('~/play')`, `renderZone('~/art')`, then `renderAll()` for the full paged archive. Also holds the `TAG_COLORS` map.
   A live product is a `ZONES` item, never a post flag: `~/utilities` answers "what is running," which is a fact about a URL. A zone item with `draft: true` keeps its URL and preview in the list but renders nowhere and is left out of the count.
 - **`pages/[slug].tsx`**: Individual blog post template
 - **Decap CMS**: served statically from `public/admin/` (there is no `pages/admin.tsx`)
