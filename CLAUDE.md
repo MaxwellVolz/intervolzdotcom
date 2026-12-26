@@ -295,3 +295,17 @@ Experimental 3D scenes in `/lib` directory:
 - Development uses `next dev`, production builds use `next build` (not `next start`)
 - Static export means no server-side runtime features (no API routes in production)
 - Blog posts require `.mdx` extension (not `.md`)
+
+## Just send it, and "gg"
+
+This is a non-serious repo. The default is to send it: when the work is done and the checks pass, commit and push
+straight to `master`. No PR, no asking first.
+
+When Maxwell says "gg", do the entire thing until it is live, without stopping to ask in between:
+
+1. Run `npm test` and `npm run build`, commit, push `master`. Vercel deploys every push to `master`; the Jenkins
+   and NGINX path is retired.
+2. Wait for the Production deployment, then open the changed page on https://intervolz.com and check it.
+
+Then say it's live, with the link. If a check or a deploy fails, fix it and carry on; stop only when it needs
+something you can't do yourself, such as a login.
