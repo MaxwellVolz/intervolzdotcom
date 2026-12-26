@@ -38,7 +38,7 @@ const tagColors: Record<string, string> = {
 // Fun Zone items
 const funZoneItems = [
   {
-    url: 'https://waynemo.com',
+    url: '/waynemo/',
     preview_image: '/games/waynemo_preview.webp',
     image_text: 'Wayne Mo',
   },
