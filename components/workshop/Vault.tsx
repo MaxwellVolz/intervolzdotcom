@@ -39,6 +39,7 @@ const remember = (on: boolean) => {
   }
 };
 
+// The site redirects addresses without a trailing slash, so ask with one.
 const api = (path: string, init?: RequestInit) =>
   fetch(`/api/workshop/${path}`, { credentials: 'same-origin', ...init });
 
@@ -266,7 +267,7 @@ export default function Vault({
 
   const load = async (note?: string) => {
     try {
-      const r = await api('session');
+      const r = await api('session/');
       if (!r.ok) throw new Error('session');
       const { owner, clientId } = await r.json();
       if (!owner) {
@@ -278,7 +279,7 @@ export default function Vault({
         );
         return;
       }
-      const list = await api('files');
+      const list = await api('files/');
       if (!list.ok) throw new Error('files');
       remember(true);
       setState({ step: 'open', files: await list.json() });
@@ -292,7 +293,7 @@ export default function Vault({
   }, []);
 
   const signIn = async (credential: string) => {
-    const r = await api('session', {
+    const r = await api('session/', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ credential }),
@@ -301,7 +302,7 @@ export default function Vault({
   };
 
   const signOut = async () => {
-    await api('session', { method: 'DELETE' }).catch(() => null);
+    await api('session/', { method: 'DELETE' }).catch(() => null);
     remember(false);
     onClose();
   };

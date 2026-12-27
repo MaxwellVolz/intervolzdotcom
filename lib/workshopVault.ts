@@ -71,7 +71,7 @@ export const claudeCommand = (cwd: string, prompt: string) =>
   `cd ${quote(cwd)} && claude ${quote(prompt)}`;
 
 export const fileUrl = (f: StlFile) =>
-  `/api/workshop/file?id=${f.id}&name=${encodeURIComponent(f.name)}`;
+  `/api/workshop/file/?id=${f.id}&name=${encodeURIComponent(f.name)}`;
 
 export const sizeOf = (bytes: number) =>
   bytes < 1e6
