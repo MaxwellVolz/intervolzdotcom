@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-This is a statically-generated blog/portfolio site built with Next.js, MDX, and Decap CMS. Content is Git-backed with automated Jenkins deployment to NGINX via Cloudflare Tunnel. The homepage alternates hand-listed grids of things you can open with lists of things to read: `~/utilities` (live products), then `~/blog` (build stories, `devlog: true`), then `~/play` (games), then `~/art` (generative art and 3D), then `~/bookshelf` (things to read elsewhere), then `~/all` as the complete archive.
+This is a statically-generated blog/portfolio site built with Next.js, MDX, and Decap CMS. Content is Git-backed and deployed by Vercel on every push to `master` (the Jenkins to NGINX path is retired). The homepage alternates hand-listed grids of things you can open with lists of things to read: `~/utilities` (live products), then `~/blog` (build stories, `devlog: true`), then `~/play` (games), then `~/art` (generative art and 3D), then `~/bookshelf` (things to read elsewhere), then `~/all` as the complete archive.
 
 ## Development Commands
 
@@ -161,34 +161,45 @@ All page metadata goes through `components/Seo.tsx`; site-level constants live i
 
 ### Analytics
 
-**Google Analytics 4 is the only thing actually collecting.** `GA_ID` lives in
-`lib/site.ts`; `pages/_app.tsx` loads it through `next/script` with
-`strategy="afterInteractive"`, gated on `NODE_ENV === 'production'` so `next dev`
-no longer reports into the same property.
+**Two things collect: Google Analytics 4 and Vercel Web Analytics.** GA4 is the
+primary source. `GA_ID` lives in `lib/site.ts`; `pages/_app.tsx` loads it through
+`next/script` with `strategy="afterInteractive"`, gated on
+`NODE_ENV === 'production'` so `next dev` no longer reports into the same property.
 
-`@vercel/analytics` and `@vercel/speed-insights` are installed and mounted, but
-only when `NEXT_PUBLIC_ON_VERCEL` is set, which `next.config.js` derives from
-Vercel's own `VERCEL` env var. **Both are dark on the NGINX box and stay dark
-until the Vercel cutover.** They have to be: `/_vercel/insights/script.js` on the
-current origin hits the SPA fallback and returns `index.html` with a 200, so the
-browser parses the homepage as JavaScript. Vercel Web Analytics was mounted
-ungated from 2026-07-30 and collected nothing that whole time. If a build is ever
-deployed to a non-Vercel host with that flag set, the same silent failure returns.
+`@vercel/analytics` and `@vercel/speed-insights` are mounted only when
+`NEXT_PUBLIC_ON_VERCEL` is set, which `next.config.js` derives from Vercel's own
+`VERCEL` env var. **Both have been live since the Vercel cutover on 2026-09-28**,
+so the gate is now true on every production build. Keep the gate anyway: on any
+non-Vercel host `/_vercel/insights/script.js` hits the SPA fallback and returns
+`index.html` with a 200, so the browser parses the homepage as JavaScript and
+reports nothing. Vercel Web Analytics was mounted ungated from 2026-07-30 on the
+old NGINX box and collected nothing that whole time; its history starts at the
+cutover. Vercel Analytics only sees the site's own pages, not the standalone apps.
 
 The standalone apps under `public/` are static exports built in other repos, so
 they carry no tag of their own and were invisible in analytics. They are tagged
 at build time by `scripts/inject-subapp-analytics.mjs`, which runs as `postbuild`
 against `out/` and leaves `public/` untouched, so re-dropping an app cannot
-silently undo it. **Adding a new standalone app means adding it to `SUB_APP_DIRS`
-in that script as well as `SUB_APPS` in the SEO script**; the script warns about
-listed apps missing from `out/` but cannot know about an app nobody listed. It
-deliberately never walks the site's own pages: GA reaches those through the JS
-bundle, not the markup, so a markup scan would tag them a second time.
+silently undo it. Vercel's build runs `postbuild` too (verified: the live
+`/sollewitt/` page carries the snippet). **Adding a new standalone app means
+adding it to `SUB_APP_DIRS` in that script as well as `SUB_APPS` in the SEO
+script**; the script warns about listed apps missing from `out/` but cannot know
+about an app nobody listed. It deliberately never walks the site's own pages: GA
+reaches those through the JS bundle, not the markup, so a markup scan would tag
+them a second time.
 
 Custom events go through `lib/analytics.ts`, which no-ops when `gtag` is absent.
 `product_click` fires on the homepage `ZONES` tiles and carries `product`, `zone`,
 `destination` and `outbound`, because GA4's built-in outbound-click tracking
-cannot tell one product from another.
+cannot tell one product from another. These land in GA4 only.
+
+**Reading the numbers.** GA4 (property for `G-D0Q7TRRTCS`) is the only view that
+covers the main site and the sub-apps together and has the click events, so it
+is the source for "how many people read the site". Vercel Analytics is a second
+opinion from the cutover onward; it is not blocked by most ad blockers, so its
+visitor counts run higher than GA4's. The Cloudflare dashboard is dead as a
+source: both DNS records are DNS-only to Vercel, so Cloudflare sees no requests
+since the cutover, and its pre-cutover numbers counted every bot and scanner IP.
 
 Two things are left to the GA4 dashboard and are not verifiable from the repo:
 SPA pageviews depend on the enhanced-measurement "page changes based on browser
@@ -199,26 +210,25 @@ before this change is only excluded if an internal-traffic filter was configured
 
 ### Deployment Flow
 
-1. **Git Push**: Commits to master branch trigger Jenkins webhook
-2. **Jenkins Pipeline** (`Jenkinsfile`):
-   - Installs dependencies with npm
-   - Builds site with `npm run build` (NODE_ENV=production)
-   - Executes `sudo /usr/local/bin/deploy_blog.sh intervolz out`
-   - Archives artifacts
-3. **NGINX**: Serves static files from `/var/www/intervolz`
-4. **Cloudflare Tunnel**: Exposes localhost:80 without public IP
+**Vercel is the live path since 2026-09-28.** Pushes to `master` trigger a Vercel
+build (`npm run build`, which runs `prebuild` and `postbuild`), and Vercel serves
+`out/` directly. Both `intervolz.com` and `www.intervolz.com` are A records at
+Cloudflare pointing at Vercel's anycast IP, set to DNS-only, so Cloudflare is DNS
+only and not a proxy. Verified live: `server: Vercel` in responses, the `www` to
+apex 308 redirect fires, and the security and cache headers from `vercel.json`
+are present. `.vercel/` holds the CLI project link and is gitignored.
 
-**This is still the live path as of 2026-08-31.** `vercel.json` and `.vercel/`
-exist for an in-progress migration, but Vercel is not in the request path: none of
-`vercel.json`'s headers appear in a live response and its `www` redirect does not
-fire. Anything defined only in `vercel.json` (the security headers, the `www` to
-apex redirect) is therefore not in effect yet.
+The old path is retired but its files remain: `Jenkinsfile` (build plus
+`sudo /usr/local/bin/deploy_blog.sh intervolz out` to NGINX at
+`/var/www/intervolz` behind a Cloudflare Tunnel). Nothing routes to that box
+now. Delete the Jenkinsfile once the homeserver job is disabled.
 
 ### Page Organization
 
 - **`pages/index.tsx`**: Homepage. Holds `ZONES` (hand-listed grids: `~/utilities`, `~/play`, `~/art`) and `SECTIONS` (one `ls`-styled article bucket, `~/blog/`, filtered on `devlog: true`). They interleave rather than grouping, so the page order is the call order in the return: `renderZone('~/utilities')`, the sections, `renderZone('~/play')`, `renderZone('~/art')`, then `renderAll()` for the full paged archive. Also holds the `TAG_COLORS` map.
   A live product is a `ZONES` item, never a post flag: `~/utilities` answers "what is running," which is a fact about a URL. A zone item with `draft: true` keeps its URL and preview in the list but renders nowhere and is left out of the count.
 - **`pages/[slug].tsx`**: Individual blog post template
+- **`pages/bookshelf.tsx`**: The full reading list, shelves plus a plain list. Indexable, in the sitemap. See Bookshelf above.
 - **Decap CMS**: served statically from `public/admin/` (there is no `pages/admin.tsx`)
 - **`components/layout/`**: IDE-themed layout components (unused in current build).
   They live in `components/` deliberately — inside `pages/` Next exported each one
@@ -230,7 +240,6 @@ apex redirect) is therefore not in effect yet.
 ### Styling
 
 - **`pages/workshop.tsx`**: The 3D-print showcase. Indexable, in the sitemap. See Workshop above.
-- **`pages/bookshelf.tsx`**: The full reading list, shelves plus a plain list. Indexable, in the sitemap. See Bookshelf above.
 - **Tailwind CSS**: Primary styling system with custom theme
 - **Typography**: `@tailwindcss/typography` for prose content
 - **Fonts**: Orbitron (display), Roboto Mono (monospace), both self-hosted WOFF2 in
