@@ -118,8 +118,8 @@ const ZONES = [
       },
       {
         url: 'https://cuedle.com',
-        preview: '/games/cuedle_preview.webp',
-        label: 'Cuedle',
+        preview: '/games/stripesorsolids_preview.webp',
+        label: 'StripesOrSolids',
       },
       {
         // Runs in its own Vercel project; vercel.json serves it at this path.
@@ -133,9 +133,9 @@ const ZONES = [
         label: 'Axis Recall',
       },
       {
-        url: '/wassuh',
-        preview: '/games/wassuh_preview.webp',
-        label: 'Coit Cache',
+        url: 'https://project-siege.vercel.app',
+        preview: '/games/siege_preview.webp',
+        label: 'Siege',
       },
     ],
   },
@@ -150,6 +150,11 @@ const ZONES = [
         label: 'Sol LeWitt',
       },
       { url: '/room', preview: '/games/room_preview.webp', label: 'Room' },
+      {
+        url: '/wassuh',
+        preview: '/games/wassuh_preview.webp',
+        label: 'Coit Cache',
+      },
       {
         url: '/workshop/',
         preview: '/games/workshop_preview.webp',
