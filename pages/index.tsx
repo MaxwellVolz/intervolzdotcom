@@ -117,7 +117,7 @@ const ZONES = [
         label: 'PlayCatch',
       },
       {
-        url: 'https://cuedle.com',
+        url: 'https://stripesorsolids.com',
         preview: '/games/stripesorsolids_preview.webp',
         label: 'StripesOrSolids',
       },
