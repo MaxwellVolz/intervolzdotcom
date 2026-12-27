@@ -42,6 +42,11 @@ export default function Privacy() {
             <code className="text-emerald-300">_ga_</code> followed by a
             property identifier. They expire two years after they are last set.
           </p>
+          <p>
+            The workshop page has a sign-in that only works for me.
+            Google&apos;s sign-in script loads only if you click
+            &ldquo;owner&rdquo; there.
+          </p>
         </Section>
 
         <Section heading="what is tracked, and what is not">

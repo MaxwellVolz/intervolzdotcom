@@ -13,14 +13,17 @@
     "prebuild": "node scripts/generate-seo-files.mjs && node scripts/fetch-bookshelf-titles.mjs",
     "postbuild": "node scripts/inject-subapp-analytics.mjs",
     "test": "node --test lib/*.test.ts scripts/lib/*.test.mjs",
-    "bookshelf": "node scripts/fetch-bookshelf-titles.mjs"
+    "bookshelf": "node scripts/fetch-bookshelf-titles.mjs",
+    "stls": "node scripts/sync-workshop-stls.mjs"
   },
   "dependencies": {
     "@radix-ui/react-accordion": "^1.2.11",
     "@vercel/analytics": "^2.0.1",
+    "@vercel/blob": "^3.0.1",
     "@vercel/speed-insights": "^2.0.0",
     "clsx": "^2.1.1",
     "gray-matter": "^4.0.3",
+    "jose": "^6.3.1",
     "js-yaml": "^4.3.2",
     "lucide-react": "^0.525.0",
     "next": "^15.3.2",

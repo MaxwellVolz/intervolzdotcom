@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import TerminalWindow from '@/components/v2/TerminalWindow';
 import Seo from '@/components/Seo';
@@ -16,6 +17,12 @@ import {
   type Status,
 } from '@/lib/workshop.ts';
 import models from '@/content/workshop-models.json';
+
+// The owner's print files. Fetched only after a click on "owner", or on a browser
+// that has signed in before, so visitors load none of it.
+const Vault = dynamic(() => import('@/components/workshop/Vault'), {
+  ssr: false,
+});
 
 const MODELS = models as unknown as Record<string, Model>;
 
@@ -46,7 +53,17 @@ const fromHash = () => {
 export default function WorkshopPage() {
   const [slug, setSlug] = useState(PROJECTS[0].slug);
   const [group, setGroup] = useState<GroupKey | null>(null);
+  const [vault, setVault] = useState(false);
   const bed = useRef<HTMLDivElement>(null);
+  const vaultBox = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    try {
+      if (localStorage.getItem('workshop-owner')) setVault(true);
+    } catch {
+      // Storage can be blocked. The link in the footer still works.
+    }
+  }, []);
 
   useEffect(() => {
     const prevBody = document.body.style.backgroundColor;
@@ -177,6 +194,14 @@ export default function WorkshopPage() {
           </TerminalWindow>
         </div>
 
+        <div ref={vaultBox} className="scroll-mt-4">
+          {vault && (
+            <div className="mt-8">
+              <Vault slug={project.slug} onClose={() => setVault(false)} />
+            </div>
+          )}
+        </div>
+
         <div className="mt-8">
           <TerminalWindow title="mvolz@intervolz: ~/workshop/shelf">
             <h2 className="mb-1 text-emerald-400">$ ls ~/workshop/shelf</h2>
@@ -290,7 +315,18 @@ export default function WorkshopPage() {
             ·{' '}
             <Link href="/privacy" className="underline hover:text-emerald-400">
               privacy
-            </Link>
+            </Link>{' '}
+            ·{' '}
+            <button
+              type="button"
+              onClick={() => {
+                setVault(true);
+                vaultBox.current?.scrollIntoView({ block: 'start' });
+              }}
+              className="underline hover:text-emerald-400"
+            >
+              owner
+            </button>
           </p>
         </div>
       </main>
