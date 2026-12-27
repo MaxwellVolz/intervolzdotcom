@@ -43,8 +43,9 @@ export default function Privacy() {
             property identifier. They expire two years after they are last set.
           </p>
           <p>
-            The workshop page has a sign-in that only works for me. Google&apos;s
-            sign-in script loads only if you click &ldquo;owner&rdquo; there.
+            The workshop page has a sign-in that only works for me.
+            Google&apos;s sign-in script loads only if you click
+            &ldquo;owner&rdquo; there.
           </p>
         </Section>
 
