@@ -114,6 +114,26 @@ from the Workshop tile in `~/art`.
   stops drawing when scrolled out of view.
 - `/workshop/#<slug>` opens with that project on the bed.
 
+### Workshop owner login
+
+The "owner" link at the bottom of `/workshop/` opens `components/workshop/Vault.tsx`:
+Google sign-in for one account, then every STL in `~/_art` to download, and
+"open in Claude" (a `claude-cli://` link that opens Claude Code in the project's
+folder with the prompt typed in but not sent). Visitors load none of it.
+
+- **The only server code on the site** is `api/workshop/` (Vercel Functions, which
+  Vercel picks up beside the static export). `npm run dev` does not run it; use a
+  preview deployment. The rules for who gets in are in `lib/workshopAuth.mjs`.
+- **Settings are Vercel environment variables**, because this repository is public:
+  `GOOGLE_CLIENT_ID`, `WORKSHOP_OWNER_EMAIL`, `WORKSHOP_SESSION_SECRET`,
+  `BLOB_READ_WRITE_TOKEN`. Changing the owner or the secret signs everyone out.
+- **The STLs are never committed.** `npm run stls` copies new and changed ones from
+  `~/_art` to the private Vercel Blob store `workshop-stls` (add `-- --dry` to
+  look first). Run it after a build changes an STL. The free plan locks file storage for
+  30 days past 2,000 uploads a month, so the script stops at 1,400.
+- **A new project** shows up in the panel once it is in `~/_art/catalog.json`. If it
+  is on the page too, add its folder to `FOLDERS` in `lib/workshopVault.ts`.
+
 ### MDX Processing Pipeline
 
 Blog posts are processed with these plugins (configured in `pages/[slug].tsx`):
@@ -293,7 +313,7 @@ Experimental 3D scenes in `/lib` directory:
 - Site uses `trailingSlash: true` - all routes end with `/`
 - TypeScript strict mode is disabled (`strict: false`)
 - Development uses `next dev`, production builds use `next build` (not `next start`)
-- Static export means no server-side runtime features (no API routes in production)
+- Static export means no server-side runtime features in Next (no `pages/api`). The one exception is `api/workshop/`, see Workshop owner login
 - Blog posts require `.mdx` extension (not `.md`)
 
 ## Just send it, and "gg"
