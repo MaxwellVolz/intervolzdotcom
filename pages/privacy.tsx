@@ -22,7 +22,7 @@ export default function Privacy() {
     <div className="min-h-screen bg-zinc-950 text-zinc-200 font-mono">
       <Seo
         title="privacy"
-        description="What this site measures, what it does not, and how to avoid being counted. Google Analytics only: no ads, no trackers, no data selling."
+        description="What this site measures, what it does not, and how to avoid being counted. Google Analytics and Vercel Analytics only: no ads, no trackers, no data selling."
         path="/privacy/"
       />
       <main className="max-w-3xl mx-auto px-4 py-16">
@@ -43,6 +43,18 @@ export default function Privacy() {
             property identifier. They expire two years after they are last set.
           </p>
           <p>
+            The site is hosted on Vercel, and I also run Vercel Web Analytics
+            and Vercel Speed Insights. Web Analytics counts page views and
+            visitors, with the page path, referrer, country, browser, operating
+            system and device type. It sets no cookies: a visitor is told apart
+            from another by a hash of the IP address and browser that is
+            discarded after a day, so it cannot follow you between days or
+            sites. Speed Insights records page load timings (Core Web Vitals)
+            for the same pages, with no visitor identifier at all. Vercel also
+            keeps ordinary server request logs for a short time, as any host
+            does.
+          </p>
+          <p>
             The workshop page has a sign-in that only works for me.
             Google&apos;s sign-in script loads only if you click
             &ldquo;owner&rdquo; there.
@@ -60,9 +72,10 @@ export default function Privacy() {
           <p>
             I collect nothing else. There are no advertising networks, no ad
             personalization, no A/B testing, no session recording, no heatmaps,
-            and no embedded third-party trackers. The site has no accounts, no
-            login, no comments, no newsletter, and no forms. There is no way for
-            you to type anything into this site, so nothing you write is stored.
+            and no embedded third-party trackers. Apart from my own sign-in, the
+            site has no accounts, no comments, and no newsletter. What you type
+            into a search box stays in your browser, so nothing you write is
+            stored.
           </p>
         </Section>
 
@@ -83,9 +96,11 @@ export default function Privacy() {
         <Section heading="how to avoid being counted">
           <p>
             Use a content blocker or a privacy-focused browser, most of which
-            block Google Analytics by default. You can also install
-            Google&apos;s official Analytics opt-out browser add-on, or clear
-            this site&apos;s cookies at any time through your browser settings.
+            block Google Analytics and Vercel Analytics by default. You can also
+            install Google&apos;s official Analytics opt-out browser add-on, or
+            clear this site&apos;s cookies at any time through your browser
+            settings. Vercel Analytics sets no cookies, so a blocker is the way
+            to opt out of it.
           </p>
         </Section>
 
