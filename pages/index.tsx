@@ -64,9 +64,9 @@ const SECTIONS: Section[] = [
 const ALL_PAGE_SIZE = 8;
 
 // Zones are hand-listed grids of things you can open, not filters over posts.
-// Three of them: ~/utilities is what someone can use, ~/play is games, and
-// ~/art is things to look at and turn around. Earth is parked -- restore it to
-// ~/art by uncommenting the entry.
+// Two of them: ~/utilities is what someone can use, and ~/art is things to look
+// at and turn around. Games live at hotfreshgames.com, see renderArcade. Earth is
+// parked -- restore it to ~/art by uncommenting the entry.
 //
 // ~/utilities is deliberately not a post filter. It answers "what is running right
 // now," which is a fact about a URL, not about whether an article got written.
@@ -80,15 +80,6 @@ type Zone = {
   dir: string;
   noun: string;
   verb: string;
-  /** One wide link above the tiles. */
-  banner?: {
-    url: string;
-    image: string;
-    alt: string;
-    label: string;
-    title: string;
-    text: string;
-  };
   items: { url: string; preview: string; label: string; draft?: boolean }[];
 };
 
@@ -119,47 +110,6 @@ const ZONES: Zone[] = [
         preview: '/live/slashwork_preview.png',
         label: 'slashwork',
         draft: true,
-      },
-    ],
-  },
-  {
-    dir: '~/play',
-    noun: 'games',
-    verb: 'open',
-    banner: {
-      url: 'https://hotfreshgames.com',
-      image: '/games/hotfreshgames_banner.webp',
-      alt: 'A corner arcade at dusk with a neon Hot Fresh Games sign and game cabinets in the window',
-      label: 'Hot Fresh Games',
-      title: 'The games have a new home: Hot Fresh Games',
-      text: 'A free arcade you can walk around in. Pick a cabinet and play.',
-    },
-    items: [
-      {
-        url: 'https://playcatch.net',
-        preview: '/games/playcatch_preview.webp',
-        label: 'PlayCatch',
-      },
-      {
-        url: 'https://stripesorsolids.com',
-        preview: '/games/stripesorsolids_preview.webp',
-        label: 'StripesOrSolids',
-      },
-      {
-        // Runs in its own Vercel project; vercel.json serves it at this path.
-        url: '/waynemo/',
-        preview: '/games/waynemo_preview.webp',
-        label: 'Wayne Mo',
-      },
-      {
-        url: '/axisrecall',
-        preview: '/games/axisrecall_preview.webp',
-        label: 'Axis Recall',
-      },
-      {
-        url: 'https://project-siege.vercel.app',
-        preview: '/games/siege_preview.webp',
-        label: 'Siege',
       },
     ],
   },
@@ -409,37 +359,6 @@ export default function V2Home({
           <p className="text-zinc-500 text-xs mb-4">
             {items.length} {zone.noun} - click to {zone.verb}
           </p>
-          {zone.banner && (
-            <a
-              href={zone.banner.url}
-              target="_blank"
-              rel="noopener noreferrer"
-              onClick={() =>
-                trackProductClick({
-                  product: zone.banner.label,
-                  zone: zone.dir,
-                  url: zone.banner.url,
-                })
-              }
-              className="group mb-4 block overflow-hidden rounded border border-zinc-700 bg-zinc-900 transition-colors hover:border-emerald-400"
-            >
-              <img
-                src={zone.banner.image}
-                alt={zone.banner.alt}
-                width={1600}
-                height={700}
-                className="aspect-[16/7] w-full object-cover opacity-90 transition-opacity group-hover:opacity-100"
-              />
-              <div className="border-t border-zinc-800 px-3 py-2">
-                <p className="text-emerald-300 group-hover:text-emerald-200">
-                  <span className="text-emerald-400">▸</span>{' '}
-                  {zone.banner.title}
-                  <span className="ml-1 text-zinc-500">↗</span>
-                </p>
-                <p className="mt-1 text-xs text-zinc-400">{zone.banner.text}</p>
-              </div>
-            </a>
-          )}
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
             {items.map((item) => {
               const isExternal = item.url.startsWith('http');
@@ -489,6 +408,40 @@ export default function V2Home({
       </div>
     );
   };
+
+  // The games live at hotfreshgames.com. No terminal window around this one: the
+  // storefront is the panel.
+  const renderArcade = () => (
+    <a
+      href="https://hotfreshgames.com"
+      target="_blank"
+      rel="noopener noreferrer"
+      onClick={() =>
+        trackProductClick({
+          product: 'Hot Fresh Games',
+          zone: 'arcade',
+          url: 'https://hotfreshgames.com',
+        })
+      }
+      className="group mt-8 block font-mono text-sm focus:outline-none"
+    >
+      <img
+        src="/games/hotfreshgames_banner.webp"
+        alt="A corner arcade at dusk with a neon Hot Fresh Games sign and game cabinets in the window"
+        width={1600}
+        height={700}
+        className="aspect-[16/7] w-full rounded-lg object-cover opacity-90 transition-opacity group-hover:opacity-100 group-focus-visible:ring-2 group-focus-visible:ring-emerald-400"
+      />
+      <p className="mt-3 text-emerald-300 group-hover:text-emerald-200">
+        <span className="text-emerald-400">▸</span> The games have a new home:
+        Hot Fresh Games
+        <span className="ml-1 text-zinc-500">↗</span>
+      </p>
+      <p className="mt-1 text-xs text-zinc-400">
+        A free arcade you can walk around in. Pick a cabinet and play.
+      </p>
+    </a>
+  );
 
   // ~/bookshelf is a window like the zones, not a post filter: it lists things
   // to read elsewhere, fed by content/bookshelf.yml rather than by frontmatter.
@@ -579,8 +532,9 @@ export default function V2Home({
 
         {SECTIONS.map(renderSection)}
 
-        {renderZone('~/play')}
         {renderZone('~/art')}
+
+        {renderArcade()}
 
         {renderBookshelf()}
 
