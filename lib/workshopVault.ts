@@ -32,6 +32,7 @@ export const FOLDERS: Record<string, string> = {
   'muscatine-water-tower': 'muscatine_iowa_watertower',
   homegirls: 'nesting_crews/homegirls',
   'happy-hallowbings': 'happy_hallowbings',
+  'bings-sign': 'bings_sign',
   'bings-lounge-case': 'bings_cigarettes/lounge_case',
   'xolp-magnets': 'xolpmagnets',
   blacktop: 'nesting_crews/hoops',

@@ -31,7 +31,7 @@ TARGET = 11000          # triangles per model, unless DETAIL says otherwise
 CREWS = ('curb-club', 'the-block', 'boom-bap', 'blacktop', 'homegirls')
 WELD = set(CREWS)     # painted patches that must stay joined to their neighbours
 DETAIL = {'nesting-dudes': 14000, 'nesting-dudes-human': 18000, 'rub-club': 30000, 'super-cable-clamp': 14000,
-          **dict.fromkeys(CREWS, 36000), 'boom-bap': 60000, 'transamerica': 16000, 'coit-tower': 16000, 'muscatine-water-tower': 18000, 'fib-dot-plate': 16000, 'happy-hallowbings': 16000}
+          **dict.fromkeys(CREWS, 36000), 'boom-bap': 60000, 'transamerica': 16000, 'coit-tower': 16000, 'muscatine-water-tower': 18000, 'fib-dot-plate': 16000, 'bings-sign-case': TARGET, 'bings-sign': 24000, 'happy-hallowbings': 16000}
 I4 = np.eye(4)[:3]
 
 
@@ -187,6 +187,8 @@ CLAY = ['#f3eee2', '#ffcf5c', '#ff9d76', '#8fd0c0', '#a9b6f5']
 LED = '#ffe9a8'         # the colour that marks the bought light; the page switches it on
 # How far up from the lens the plastic glows, mm, and where the windows are if there are any.
 LIGHTS = {'coit-tower': (34, 114), 'transamerica': (46, None), 'muscatine-water-tower': (26, None)}
+sign = lambda folder: from_payload(folder, lambda k, p: {'headband': '#4a4a55', 'magnets': '#c9ccd3'}.get(k, p['color']),
+                                   skip={'fit_black', 'fit_yellow', 'fit_post'}, refs=True)
 tower = lambda body, cap: lambda k, p: {'tower': body, 'cap': cap, 'roof': cap}.get(k, LED)
 
 RECIPES = {
@@ -238,6 +240,8 @@ RECIPES = {
     'transamerica-v1': lambda: from_payload('transamerica_ornament/v1', tower('#e3ddcd', '#8c8f98')),
     'coit-tower': lambda: from_payload('coit_tower_ornament', tower('#efe6d2', '#e07a5f'), refs=True),
     'muscatine-water-tower': lambda: from_payload('muscatine_iowa_watertower', tower('#e8eef2', '#5fa8d3'), refs=True),
+    'bings-sign': lambda: sign('bings_sign/headband'),
+    'bings-sign-magnet': lambda: sign('bings_sign'),
     'happy-hallowbings': lambda: [(*stl('happy_hallowbings', 'happy_hallowbings_sign'), '#ff8c1a', (0, 0, 0))],
     'xolp-magnets': lambda: from_payload('xolpmagnets', lambda k, p: '#ff4d7e' if k == 'heart' else '#c9ccd3', skip={'stamp'}, refs=True,
                                          explode=lambda k: (0, 0, -14) if k == 'magnet' else (0, 0, 14)),

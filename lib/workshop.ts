@@ -238,6 +238,29 @@ export const PROJECTS: Project[] = [
     ],
   },
   {
+    slug: 'bings-sign',
+    title: "Mr Bing's Headband",
+    group: 'ornaments',
+    blurb:
+      "The Mr Bing's Cocktail Lounge sign, four inches wide, wobbling over your head on a printed coil spring. Made for New Year's.",
+    material: 'PLA + PETG',
+    status: 'test prints',
+    lesson:
+      "The two O's in COCKTAIL LOUNGE were loose pieces, and too small to snap in. Now they are part of the black tray.",
+    versions: [
+      {
+        slug: 'bings-sign',
+        name: 'Headband',
+        note: 'The coil clips onto a plain 1 cm headband.',
+      },
+      {
+        slug: 'bings-sign-magnet',
+        name: 'Magnet',
+        note: 'The same sign for the fridge, with three disc magnets inside.',
+      },
+    ],
+  },
+  {
     slug: 'bings-sign-case',
     title: 'Bings Sign Case',
     group: 'pocket',
