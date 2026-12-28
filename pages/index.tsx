@@ -76,7 +76,23 @@ const ALL_PAGE_SIZE = 8;
 //
 // An item marked `draft: true` is hidden for now: it stays in the list so the
 // URL and preview survive, but it renders nowhere and is not counted.
-const ZONES = [
+type Zone = {
+  dir: string;
+  noun: string;
+  verb: string;
+  /** One wide link above the tiles. */
+  banner?: {
+    url: string;
+    image: string;
+    alt: string;
+    label: string;
+    title: string;
+    text: string;
+  };
+  items: { url: string; preview: string; label: string; draft?: boolean }[];
+};
+
+const ZONES: Zone[] = [
   {
     dir: '~/utilities',
     noun: 'tools',
@@ -108,8 +124,16 @@ const ZONES = [
   },
   {
     dir: '~/play',
-    noun: 'things',
+    noun: 'games',
     verb: 'open',
+    banner: {
+      url: 'https://hotfreshgames.com',
+      image: '/games/hotfreshgames_banner.webp',
+      alt: 'A corner arcade at dusk with a neon Hot Fresh Games sign and game cabinets in the window',
+      label: 'Hot Fresh Games',
+      title: 'The games have a new home: Hot Fresh Games',
+      text: 'A free arcade you can walk around in. Pick a cabinet and play.',
+    },
     items: [
       {
         url: 'https://playcatch.net',
@@ -385,6 +409,37 @@ export default function V2Home({
           <p className="text-zinc-500 text-xs mb-4">
             {items.length} {zone.noun} - click to {zone.verb}
           </p>
+          {zone.banner && (
+            <a
+              href={zone.banner.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() =>
+                trackProductClick({
+                  product: zone.banner.label,
+                  zone: zone.dir,
+                  url: zone.banner.url,
+                })
+              }
+              className="group mb-4 block overflow-hidden rounded border border-zinc-700 bg-zinc-900 transition-colors hover:border-emerald-400"
+            >
+              <img
+                src={zone.banner.image}
+                alt={zone.banner.alt}
+                width={1600}
+                height={700}
+                className="aspect-[16/7] w-full object-cover opacity-90 transition-opacity group-hover:opacity-100"
+              />
+              <div className="border-t border-zinc-800 px-3 py-2">
+                <p className="text-emerald-300 group-hover:text-emerald-200">
+                  <span className="text-emerald-400">▸</span>{' '}
+                  {zone.banner.title}
+                  <span className="ml-1 text-zinc-500">↗</span>
+                </p>
+                <p className="mt-1 text-xs text-zinc-400">{zone.banner.text}</p>
+              </div>
+            </a>
+          )}
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
             {items.map((item) => {
               const isExternal = item.url.startsWith('http');

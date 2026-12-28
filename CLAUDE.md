@@ -226,7 +226,7 @@ now. Delete the Jenkinsfile once the homeserver job is disabled.
 ### Page Organization
 
 - **`pages/index.tsx`**: Homepage. Holds `ZONES` (hand-listed grids: `~/utilities`, `~/play`, `~/art`) and `SECTIONS` (one `ls`-styled article bucket, `~/blog/`, filtered on `devlog: true`). They interleave rather than grouping, so the page order is the call order in the return: `renderZone('~/utilities')`, the sections, `renderZone('~/play')`, `renderZone('~/art')`, then `renderAll()` for the full paged archive. Also holds the `TAG_COLORS` map.
-  A live product is a `ZONES` item, never a post flag: `~/utilities` answers "what is running," which is a fact about a URL. A zone item with `draft: true` keeps its URL and preview in the list but renders nowhere and is left out of the count.
+  A live product is a `ZONES` item, never a post flag: `~/utilities` answers "what is running," which is a fact about a URL. A zone item with `draft: true` keeps its URL and preview in the list but renders nowhere and is left out of the count. A zone can also have one `banner`, a wide link above its tiles: `~/play` uses it for hotfreshgames.com, the arcade that is the games' new home.
 - **`pages/[slug].tsx`**: Individual blog post template
 - **`pages/bookshelf.tsx`**: The full reading list, shelves plus a plain list. Indexable, in the sitemap. See Bookshelf above.
 - **Decap CMS**: served statically from `public/admin/` (there is no `pages/admin.tsx`)
