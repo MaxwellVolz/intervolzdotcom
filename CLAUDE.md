@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-This is a statically-generated blog/portfolio site built with Next.js, MDX, and Decap CMS. Content is Git-backed and deployed by Vercel on every push to `master` (the Jenkins to NGINX path is retired). The homepage alternates hand-listed grids of things you can open with lists of things to read: `~/utilities` (live products), then `~/blog` (build stories, `devlog: true`), then `~/play` (games), then `~/art` (generative art and 3D), then `~/bookshelf` (things to read elsewhere), then `~/all` as the complete archive.
+This is a statically-generated blog/portfolio site built with Next.js, MDX, and Decap CMS. Content is Git-backed and deployed by Vercel on every push to `master` (the Jenkins to NGINX path is retired). The homepage alternates hand-listed grids of things you can open with lists of things to read: `~/utilities` (live products), then `~/blog` (build stories, `devlog: true`), then `~/art` (generative art and 3D), then a panel for hotfreshgames.com (where the games live now), then `~/bookshelf` (things to read elsewhere), then `~/all` as the complete archive.
 
 ## Development Commands
 
@@ -71,7 +71,7 @@ tag name, sets its colour), `added` (orders the shelf, newest first),
   `public/admin/config.yml` edits the same file. Adding from a laptop: paste a
   block into the YAML and push.
 - **Where it renders**: a `~/bookshelf` terminal window on the homepage between
-  `~/art` and `~/all` (newest 10, hidden while the file is empty), and every entry
+  the arcade panel and `~/all` (newest 10, hidden while the file is empty), and every entry
   at `/bookshelf/` (`pages/bookshelf.tsx`). Both are `components/Bookshelf.tsx`, a
   fuzzy-finder layout: a filter prompt, titles, and a preview pane for the
   selected one (on phones the note sits under the title instead). The homepage
@@ -225,8 +225,8 @@ now. Delete the Jenkinsfile once the homeserver job is disabled.
 
 ### Page Organization
 
-- **`pages/index.tsx`**: Homepage. Holds `ZONES` (hand-listed grids: `~/utilities`, `~/play`, `~/art`) and `SECTIONS` (one `ls`-styled article bucket, `~/blog/`, filtered on `devlog: true`). They interleave rather than grouping, so the page order is the call order in the return: `renderZone('~/utilities')`, the sections, `renderZone('~/play')`, `renderZone('~/art')`, then `renderAll()` for the full paged archive. Also holds the `TAG_COLORS` map.
-  A live product is a `ZONES` item, never a post flag: `~/utilities` answers "what is running," which is a fact about a URL. A zone item with `draft: true` keeps its URL and preview in the list but renders nowhere and is left out of the count. A zone can also have one `banner`, a wide link above its tiles: `~/play` uses it for hotfreshgames.com, the arcade that is the games' new home.
+- **`pages/index.tsx`**: Homepage. Holds `ZONES` (hand-listed grids: `~/utilities`, `~/art`) and `SECTIONS` (one `ls`-styled article bucket, `~/blog/`, filtered on `devlog: true`). They interleave rather than grouping, so the page order is the call order in the return: `renderZone('~/utilities')`, the sections, `renderZone('~/art')`, `renderArcade()`, `renderBookshelf()`, then `renderAll()` for the full paged archive. Also holds the `TAG_COLORS` map.
+  A live product is a `ZONES` item, never a post flag: `~/utilities` answers "what is running," which is a fact about a URL. A zone item with `draft: true` keeps its URL and preview in the list but renders nowhere and is left out of the count. Games are not listed here: `renderArcade()` is one unboxed link to hotfreshgames.com, their home.
 - **`pages/[slug].tsx`**: Individual blog post template
 - **`pages/bookshelf.tsx`**: The full reading list, shelves plus a plain list. Indexable, in the sitemap. See Bookshelf above.
 - **Decap CMS**: served statically from `public/admin/` (there is no `pages/admin.tsx`)
