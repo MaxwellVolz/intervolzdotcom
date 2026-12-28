@@ -127,6 +127,30 @@ export const PROJECTS: Project[] = [
     ],
   },
   {
+    slug: 'posca-knuckles',
+    title: 'Posca Knuckles',
+    group: 'pocket',
+    blurb:
+      'A pen stand for the bar, shaped like knuckles you cannot wear. It holds four paint pens, folds to 16 mm for the pocket, and has a snap-in nameplate in my own handwriting.',
+    material: 'PLA',
+    status: 'not printed yet',
+    lesson:
+      'The first hinge turned on two bits of filament. Now the foot clips onto studs printed on the plate.',
+    versions: [
+      { slug: 'posca-knuckles', name: 'Open' },
+      {
+        slug: 'posca-knuckles-folded',
+        name: 'Folded',
+        note: 'The foot swings up flat against the back and plugs the middle holes.',
+      },
+      {
+        slug: 'posca-knuckles-v1',
+        name: 'v1',
+        note: 'A fixed foot, too deep for a pocket.',
+      },
+    ],
+  },
+  {
     slug: 'nesting-dudes',
     title: 'Nesting Dudes',
     group: 'toys',
@@ -465,11 +489,22 @@ export const PROJECTS: Project[] = [
     title: 'Posca Rack',
     group: 'desk',
     blurb:
-      'A stepped wall rack for paint pens. Modules slide together on a dovetail, so it grows with the collection.',
-    material: 'PLA + screws',
+      'One slim rail on the wall and a springy clip for each paint pen. Clips hook on anywhere, and a pen in its clip locks the clip to the rail.',
+    material: 'PETG + screws',
     status: 'not printed yet',
+    lesson:
+      'It started as stepped boxes that took 212 g for eleven pens. The rail holds the same eleven with about 60 g.',
     versions: [
-      { slug: 'posca-rack', name: 'v2' },
+      {
+        slug: 'posca-rack',
+        name: 'v3 Rail',
+        note: 'Lying on its back here, so the bed is the wall.',
+      },
+      {
+        slug: 'posca-rack-v2',
+        name: 'v2 Modules',
+        note: 'Stepped boxes that slide together on a dovetail.',
+      },
       {
         slug: 'posca-rack-v1',
         name: 'v1',

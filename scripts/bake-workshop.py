@@ -30,7 +30,7 @@ BLENDER = '/Applications/Blender.app/Contents/MacOS/Blender'
 TARGET = 11000          # triangles per model, unless DETAIL says otherwise
 CREWS = ('curb-club', 'the-block', 'boom-bap', 'blacktop', 'homegirls')
 WELD = set(CREWS)     # painted patches that must stay joined to their neighbours
-DETAIL = {'nesting-dudes': 14000, 'nesting-dudes-human': 18000, 'rub-club': 30000, 'super-cable-clamp': 14000,
+DETAIL = {'nesting-dudes': 14000, 'nesting-dudes-human': 18000, 'rub-club': 30000, 'super-cable-clamp': 14000, 'posca-rack-v': TARGET, 'posca-rack': 26000, 'posca-knuckles': 26000,
           **dict.fromkeys(CREWS, 36000), 'boom-bap': 60000, 'transamerica': 16000, 'coit-tower': 16000, 'muscatine-water-tower': 18000, 'fib-dot-plate': 16000, 'bings-sign-case': TARGET, 'bings-sign': 24000, 'happy-hallowbings': 16000}
 I4 = np.eye(4)[:3]
 
@@ -171,6 +171,35 @@ def posca():
     return row((stl('posca_rack', 'posca_rack_module1_0-8-2-1'), '#f4f1e8'), (stl('posca_rack', 'posca_rack_module2_15-0-0-0'), '#ffd23f'))
 
 
+def posca_rail():
+    """The wall rail with a clip and a pen in each place, lying on its back: the bed stands in for the wall."""
+    s = (ART / 'posca_rack/rail/index.html').read_text(); i = s.index('{', s.index('const DATA='))
+    d = json.JSONDecoder().raw_decode(s[i:])[0]; t = np.radians(d['tilt'])
+    lean = np.array([[1, 0, 0], [0, np.cos(t), -np.sin(t)], [0, np.sin(t), np.cos(t)]])
+    def part(name, x):
+        v, f = decode(d['parts'][name])
+        return (v[:, [0, 2, 1]] + [x, 0, -d['wall']]) @ lean.T, f[:, ::-1]
+    def turn(r0, y0, y1, r1, x, z):                    # a cylinder along the pen, its far end softened
+        m = trimesh.creation.revolve([(0, y0), (r0, y0), (r1, y1 - 1.5), (r1 - 1.5, y1), (0, y1)], sections=40)
+        v = np.asarray(m.vertices)
+        return (np.column_stack([v[:, 0], v[:, 2], -v[:, 1]]) + [x, 0, z]) @ lean.T, np.asarray(m.faces)
+    out, x = [(*part('rail_200', 0), '#f4f1e8', (0, 0, 0))], 2.5
+    inks = ['#e4002b', '#ffd400', '#0077d9', '#ff7a00', '#00a651', '#e6007e', '#00b5c8', '#5b2d9e']
+    for k, ink in zip(['17K', '8K', '5M', '5M', '5M', '3M', '3M', '3M'], inks):
+        c = d['parts'][f'clip_{k}']; at = x + c['pitch'] / 2; x += c['pitch']
+        cap = c['l'] * 0.36; z = c['y'] - d['wall']; up = lambda h: tuple(lean @ [0, 0, h])
+        out.append((*part(f'clip_{k}', at), '#ffd23f', up(26)))
+        out.append((*turn(c['b'] / 2, d['H'] - c['l'] + cap, d['H'], c['b'] / 2, at, z), Bought('#1f1e23'), up(62)))
+        out.append((*turn(c['c'] / 2, d['H'], d['H'] + cap, c['c'] / 2, at, z), Bought(ink), up(62)))
+    return out
+
+
+def knuckles(folder='.', folded=False):
+    parts = [p for p in payload(f'posca_knuckles/{folder}')['parts'] if not p.get('fit') and not (folded and p.get('ref'))]
+    return [(put(v, p['fold' if folded else 'asm']), f, Bought(p['color']) if p.get('ref') else p['color'],
+             (0, 0, 0) if folded else p.get('explode') or (0, 0, 0)) for p in parts for v, f in [decode(p['mesh'])]]
+
+
 def surfer():
     m = payload('pocket_break')['meshes']
     return row((decode(m['rider']), '#ffb38a'), (decode(m['board']), '#ffe066'))
@@ -214,8 +243,12 @@ RECIPES = {
         'matchbook_press', lambda k, p: p['color'], skip={'stamp_line', 'shim'} | {f'ink_{a}_{i}' for a in ('tray', 'lid', 'felt') for i in (1, 2, 3)}),
     'super-cable-clamp': lambda: [(*stl('super_cable_clamp', 'super_cable_clamp_all'), '#c9b2f2', (0, 0, 0))],
     'super-cable-clamp-v1': lambda: turned(one('super_cable_clamp/v1', 'super_cable_clamp', '#c9b2f2')(), -90),
-    'posca-rack': posca,
+    'posca-rack': posca_rail,
+    'posca-rack-v2': posca,
     'posca-rack-v1': lambda: turned(one('posca_rack/v1', 'posca_rack_rack', '#ffd23f')(), 180),
+    'posca-knuckles': knuckles,
+    'posca-knuckles-folded': lambda: turned(knuckles(folded=True), 180),
+    'posca-knuckles-v1': lambda: knuckles('v1_fixed'),
     'inky-frame-case': lambda: from_payload('inky_frame_case', lambda k, p: INKY[k]),
     'fib-dot-plate': lambda: from_payload('fib_dot_plate', '#f2f2ee', only={'plate'}),
     'bings-cigarettes': bings,
