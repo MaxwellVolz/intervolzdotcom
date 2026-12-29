@@ -131,7 +131,7 @@ export const PROJECTS: Project[] = [
     title: 'Posca Knuckles',
     group: 'pocket',
     blurb:
-      'A pen stand for the bar, shaped like knuckles you cannot wear. It holds four paint pens, folds to 16 mm for the pocket, and has a snap-in nameplate in my own handwriting.',
+      'A pen stand for the bar, shaped like knuckles you cannot wear. It holds four paint pens, folds to 16 mm for the pocket, and has a snap-in nameplate in my own handwriting. The dents are on purpose, like old copper.',
     material: 'PLA',
     status: 'not printed yet',
     lesson:

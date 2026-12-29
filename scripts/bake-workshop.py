@@ -30,7 +30,7 @@ BLENDER = '/Applications/Blender.app/Contents/MacOS/Blender'
 TARGET = 11000          # triangles per model, unless DETAIL says otherwise
 CREWS = ('curb-club', 'the-block', 'boom-bap', 'blacktop', 'homegirls')
 WELD = set(CREWS)     # painted patches that must stay joined to their neighbours
-DETAIL = {'nesting-dudes': 14000, 'nesting-dudes-human': 18000, 'rub-club': 30000, 'super-cable-clamp': 14000, 'posca-rack-v': TARGET, 'posca-rack': 26000, 'posca-knuckles': 26000,
+DETAIL = {'nesting-dudes': 14000, 'nesting-dudes-human': 18000, 'rub-club': 30000, 'super-cable-clamp': 14000, 'posca-rack-v': TARGET, 'posca-rack': 26000, 'posca-knuckles-v1': 26000, 'posca-knuckles': 48000,
           **dict.fromkeys(CREWS, 36000), 'boom-bap': 60000, 'transamerica': 16000, 'coit-tower': 16000, 'muscatine-water-tower': 18000, 'fib-dot-plate': 16000, 'bings-sign-case': TARGET, 'bings-sign': 24000, 'happy-hallowbings': 16000}
 I4 = np.eye(4)[:3]
 
