@@ -31,7 +31,9 @@
   ],
   "rewrites": [
     { "source": "/waynemo/", "destination": "https://wayne-mo.vercel.app/" },
-    { "source": "/waynemo/:path(.*)", "destination": "https://wayne-mo.vercel.app/:path" }
+    { "source": "/waynemo/:path(.*)", "destination": "https://wayne-mo.vercel.app/:path" },
+    { "source": "/darkroom/", "destination": "https://darkroom-gray.vercel.app/darkroom/" },
+    { "source": "/darkroom/:path(.*)", "destination": "https://darkroom-gray.vercel.app/darkroom/:path" }
   ],
   "headers": [
     {

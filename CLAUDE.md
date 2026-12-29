@@ -131,6 +131,10 @@ folder with the prompt typed in but not sent). Visitors load none of it.
   `~/_art` to the private Vercel Blob store `workshop-stls` (add `-- --dry` to
   look first). Run it after a build changes an STL. The free plan locks file storage for
   30 days past 2,000 uploads a month, so the script stops at 1,400.
+- **`/darkroom/` uses this login too.** It is a private app in its own private repository
+  (`darkroom`), passed through by the rewrites in `vercel.json`. It sends the visitor's
+  `__Host-workshop` cookie to `/api/workshop/session/` and goes by the `owner` in the answer,
+  so keep that route, the cookie's name and the answer's shape.
 - **A new project** shows up in the panel once it is in `~/_art/catalog.json`. If it
   is on the page too, add its folder to `FOLDERS` in `lib/workshopVault.ts`.
 

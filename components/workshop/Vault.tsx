@@ -349,6 +349,9 @@ export default function Vault({
             <button type="button" onClick={signOut} className={LINK}>
               sign out
             </button>
+            <a href="/darkroom/" className={LINK}>
+              darkroom
+            </a>
           </p>
           <input
             type="search"
