@@ -266,16 +266,16 @@ export const PROJECTS: Project[] = [
     title: "Mr Bing's Headband",
     group: 'ornaments',
     blurb:
-      "The Mr Bing's Cocktail Lounge sign, four inches wide, wobbling over your head on a printed coil spring. Made for New Year's.",
-    material: 'PLA + PETG',
+      "The Mr Bing's Cocktail Lounge sign, four inches wide, wobbling over your head on a printed coil spring. Turn it round: there is a pair of three-lens glasses on the back.",
+    material: 'PLA',
     status: 'test prints',
     lesson:
-      "The two O's in COCKTAIL LOUNGE were loose pieces, and too small to snap in. Now they are part of the black tray.",
+      'The first coil clicked onto a post, and the post tore out of the sign. Now the coil and the black tray are one part.',
     versions: [
       {
         slug: 'bings-sign',
         name: 'Headband',
-        note: 'The coil clips onto a plain 1 cm headband.',
+        note: 'Coil, clip and tray print in one piece, and slide onto a plain 1 cm headband.',
       },
       {
         slug: 'bings-sign-magnet',

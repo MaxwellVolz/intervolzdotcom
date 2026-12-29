@@ -217,7 +217,7 @@ LED = '#ffe9a8'         # the colour that marks the bought light; the page switc
 # How far up from the lens the plastic glows, mm, and where the windows are if there are any.
 LIGHTS = {'coit-tower': (34, 114), 'transamerica': (46, None), 'muscatine-water-tower': (26, None)}
 sign = lambda folder: from_payload(folder, lambda k, p: {'headband': '#4a4a55', 'magnets': '#c9ccd3'}.get(k, p['color']),
-                                   skip={'fit_black', 'fit_yellow', 'fit_post'}, refs=True)
+                                   skip={'fit_black', 'fit_yellow', 'fit_coil'}, refs=True)
 tower = lambda body, cap: lambda k, p: {'tower': body, 'cap': cap, 'roof': cap}.get(k, LED)
 
 RECIPES = {
