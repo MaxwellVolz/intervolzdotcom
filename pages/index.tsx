@@ -427,7 +427,7 @@ export default function V2Home({
     >
       <img
         src="/games/hotfreshgames_banner.webp"
-        alt="A corner arcade at dusk with a neon Hot Fresh Games sign and game cabinets in the window"
+        alt="An arcade at dusk with a handwritten neon Hot Fresh Games sign, a wavy striped wall and a color-checked crosswalk"
         width={1600}
         height={700}
         className="aspect-[16/7] w-full rounded-lg object-cover opacity-90 transition-opacity group-hover:opacity-100 group-focus-visible:ring-2 group-focus-visible:ring-emerald-400"
