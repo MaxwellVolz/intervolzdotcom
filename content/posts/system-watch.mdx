@@ -1,0 +1,42 @@
+---
+title: 'sw: what is actually loading my laptop'
+date: 2026-12-30T20:30:00.000-08:00
+description: 'sw is a local page that shows what is loading my Mac and which dev servers nothing owns any more. It lives in my utilities repo, next to my dotfiles repo.'
+cover: ''
+technical: false
+draft: false
+work: false
+pinned: false
+devlog: true
+tags: ai automation
+---
+
+My laptop hit a load average of 335 on 10 cores. I blamed the Claude Code sessions. All 19 of them together were using 8% of one core.
+
+**The sessions are light. What they start is not.** Test runs, browsers and dev servers were doing the work, and many had no owner left: nine test browsers idle for 89 days, dev servers running since October.
+
+I stopped about 100 processes by hand, then turned the cleanup into a tool.
+
+## sw
+
+`sw` is one Node file and one HTML page, with no dependencies. It groups dev processes into services, works out who started each one, and marks the ones nothing owns any more. It is also a Claude Code skill, so `/sw` opens the page and reports what it found.
+
+```bash
+node sw/sw.mjs start    # http://localhost:4848/
+node sw/sw.mjs reap     # list the leftovers; --yes stops them
+```
+
+## The part that did not work
+
+The first read said memory was fine, at 66% free. It missed 9.7 GB of swap out of 11, and a disk that was 95% full. The page shows all three now.
+
+## Where it lives
+
+Two repos hold what I want on every machine.
+
+| Repo                                                | What is in it                                                                                  |
+| --------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| [dotfiles](https://github.com/MaxwellVolz/dotfiles) | Shell, git, prompt and Claude Code settings, packaged with stow, plus a one-command install    |
+| utilities                                           | Small standalone tools that each run from one folder. `sw` is the newest. This repo is private |
+
+Thanks for reading. More soon.
