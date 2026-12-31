@@ -135,6 +135,8 @@ folder with the prompt typed in but not sent). Visitors load none of it.
   (`darkroom`), passed through by the rewrites in `vercel.json`. It sends the visitor's
   `__Host-workshop` cookie to `/api/workshop/session/` and goes by the `owner` in the answer,
   so keep that route, the cookie's name and the answer's shape.
+- **`/mom/` is a separate app with its own login.** Mom's Holiday Press lives in the `holiday_press`
+  repository and the Vercel project `moms-holiday-press`, passed through by the same kind of rewrite.
 - **A new project** shows up in the panel once it is in `~/_art/catalog.json`. If it
   is on the page too, add its folder to `FOLDERS` in `lib/workshopVault.ts`.
 
