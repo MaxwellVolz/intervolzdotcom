@@ -33,7 +33,9 @@
     { "source": "/waynemo/", "destination": "https://wayne-mo.vercel.app/" },
     { "source": "/waynemo/:path(.*)", "destination": "https://wayne-mo.vercel.app/:path" },
     { "source": "/darkroom/", "destination": "https://darkroom-gray.vercel.app/darkroom/" },
-    { "source": "/darkroom/:path(.*)", "destination": "https://darkroom-gray.vercel.app/darkroom/:path" }
+    { "source": "/darkroom/:path(.*)", "destination": "https://darkroom-gray.vercel.app/darkroom/:path" },
+    { "source": "/mom/", "destination": "https://moms-holiday-press.vercel.app/mom/" },
+    { "source": "/mom/:path(.*)", "destination": "https://moms-holiday-press.vercel.app/mom/:path" }
   ],
   "headers": [
     {
