@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Machinedrumian: a 3D drum machine you can play</title>
+    <meta name="description" content="A 16-track drum computer in 3D that works in your browser. Program patterns, lock knobs to steps, load your own sounds, and send samples to real hardware over MIDI." />
+    <link rel="canonical" href="https://intervolz.com/machinedrumian/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Machinedrumian" />
+    <meta property="og:description" content="A 16-track drum computer in 3D. Every knob and key works." />
+    <meta property="og:url" content="https://intervolz.com/machinedrumian/" />
+    <meta property="og:image" content="https://intervolz.com/machinedrumian/social.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="theme-color" content="#b4c0bd" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0d1718" media="(prefers-color-scheme: dark)" />
+    <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+    <script>document.documentElement.dataset.lights = matchMedia('(prefers-color-scheme: dark)').matches ? 'off' : 'on';</script>
+    <script type="module" crossorigin src="./assets/index-rCJ0qqSa.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-5nTeic6A.css">
+  </head>
+  <body>
+    <main>
+      <section class="hero" aria-label="Machinedrumian">
+        <header>
+          <h1>Machinedrumian</h1>
+          <a href="https://intervolz.com/">intervolz.com</a>
+        </header>
+        <canvas id="stage" aria-hidden="true"></canvas>
+        <div class="deck">
+          <button id="play" class="primary" type="button">Play</button>
+          <p id="help" role="status">Press play, then turn some knobs. Every control on the panel works.</p>
+          <div class="tools">
+            <button id="view" type="button">View from above</button>
+            <button id="lights" type="button">Lights off</button>
+            <button id="share" type="button">Copy link</button>
+            <button id="wav" type="button">Save WAV</button>
+          </div>
+        </div>
+        <a class="skip" href="#sounds">Skip the panel controls</a>
+        <div id="mirror" class="sr" role="group" aria-label="Panel controls"></div>
+      </section>
+
+      <section id="sounds" class="sounds">
+        <div class="intro">
+          <h2>Bring your own sounds</h2>
+          <p>Drop a sound file on any trig and that track plays it. Files are normalized, trimmed and converted to 16-bit mono in your browser, and are never uploaded.</p>
+          <p>If you own a sampler that takes MIDI sample dumps, the same sound can go to it from here.</p>
+          <button id="add" class="primary" type="button">Add sounds</button>
+          <input id="file" type="file" accept="audio/*,.wav,.aif,.aiff,.mp3,.m4a,.flac,.syx" multiple hidden />
+        </div>
+        <div class="library">
+          <div id="slots" class="slots" role="group" aria-label="Sample slots"></div>
+          <div class="detail">
+            <div>
+              <h3 id="sound-title"></h3>
+              <p id="sound-info"></p>
+            </div>
+            <div class="actions">
+              <button id="use" type="button">Put on track</button>
+              <button id="syx" type="button">Download .syx</button>
+              <button id="connect" type="button">Connect MIDI</button>
+            </div>
+            <div id="midi" class="midi" hidden>
+              <label>MIDI output <select id="port"></select></label>
+              <label>Hardware slot <input id="hw-slot" type="number" min="1" max="128" value="1" /></label>
+              <button id="send" type="button">Send to hardware</button>
+            </div>
+            <p id="sound-status" role="status"></p>
+          </div>
+        </div>
+      </section>
+
+      <section class="guide">
+        <h2>How to play it</h2>
+        <dl>
+          <div><dt>Make a beat</dt><dd>Press REC once. The 16 trigs now place steps for the selected track. Turn the track wheel to move to another sound.</dd></div>
+          <div><dt>Lock a knob to a step</dt><dd>While recording, hold a trig for half a second until its light blinks, then turn knobs. Only that step changes. Press the trig again when you are done.</dd></div>
+          <div><dt>Record live</dt><dd>Press REC twice and play. Trigs land on the nearest step, and knob moves are written into the steps as they pass.</dd></div>
+          <div><dt>Arrange</dt><dd>PATTERN then a trig switches at the end of the loop. Turn FUNC on first and each trig joins a chain that plays in order.</dd></div>
+          <div><dt>Go longer</dt><dd>FUNC then BAR sets 16, 32, 48 or 64 steps. BAR alone picks which 16 the trigs show.</dd></div>
+          <div><dt>Undo</dt><dd>FUNC then NO brings back the last pattern you cleared, pasted over or gave a new kit.</dd></div>
+        </dl>
+        <h3>On a keyboard</h3>
+        <ul class="keys">
+          <li><kbd>Q</kbd> to <kbd>I</kbd>, <kbd>A</kbd> to <kbd>K</kbd> trigs 1 to 16</li>
+          <li><kbd>Space</kbd> play and stop</li>
+          <li><kbd>Z</kbd> record mode</li>
+          <li><kbd>X</kbd> bar</li>
+          <li><kbd>C</kbd> accent</li>
+          <li><kbd>V</kbd> knob page</li>
+          <li><kbd>B</kbd> mute</li>
+          <li><kbd>N</kbd> pattern</li>
+          <li><kbd>←</kbd> <kbd>→</kbd> track</li>
+          <li><kbd>Shift</kbd> hold for FUNC</li>
+        </ul>
+      </section>
+    </main>
+    <footer>
+      <p>An independent fan project. Its sounds, design and code are its own, and it is not made or endorsed by Elektron.</p>
+      <button id="reset" type="button">Restore factory patterns</button>
+    </footer>
+  </body>
+</html>

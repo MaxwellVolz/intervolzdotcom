@@ -25,6 +25,7 @@ const SUB_APPS = [
   'emdash-observer',
   'gpane',
   'humanitythruhousing',
+  'machinedrumian',
   'mundi',
   'sollewitt',
   'theperfectcircle',

@@ -34,6 +34,7 @@ const SUB_APP_DIRS = [
   'gpane',
   'humanitythruhousing',
   'livinghub',
+  'machinedrumian',
   'mundi',
   'sollewitt',
   'theperfectcircle',

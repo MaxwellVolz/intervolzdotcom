@@ -119,6 +119,11 @@ const ZONES: Zone[] = [
     verb: 'open',
     items: [
       {
+        url: '/machinedrumian/',
+        preview: '/games/machinedrumian_preview.webp',
+        label: 'Machinedrumian',
+      },
+      {
         url: '/sollewitt',
         preview: '/games/sol_preview.webp',
         label: 'Sol LeWitt',
