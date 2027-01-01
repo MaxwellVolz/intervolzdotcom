@@ -6,6 +6,7 @@ import Seo from '@/components/Seo';
 import PrintBed from '@/components/workshop/PrintBed';
 import FitTester from '@/components/workshop/FitTester';
 import Pegboard from '@/components/workshop/Pegboard';
+import SkillGuide from '@/components/workshop/SkillGuide';
 import { trackEvent } from '@/lib/analytics';
 import {
   GROUPS,
@@ -293,6 +294,22 @@ export default function WorkshopPage() {
                 </li>
               ))}
             </ol>
+          </TerminalWindow>
+        </div>
+
+        <div id="skill" className="mt-8 scroll-mt-4">
+          <TerminalWindow title="mvolz@intervolz: ~/workshop/skill">
+            <h2 className="mb-1 text-emerald-400">$ /3d-print</h2>
+            <p className="mb-4 text-xs text-zinc-500">
+              everything on that wall, as a Claude Code skill
+            </p>
+            <p className="mb-6 text-zinc-300">
+              It looks up the printer, the fits, the stock and what broke last
+              time, one page of notes at a time instead of all of them. It lives
+              in my utilities repo, which is private, so these are mostly notes
+              to myself.
+            </p>
+            <SkillGuide />
           </TerminalWindow>
         </div>
 
