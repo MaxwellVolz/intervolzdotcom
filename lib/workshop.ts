@@ -661,3 +661,75 @@ export const TOOLS: Tool[] = [
     why: 'The dolls come off the printer blank. The faces on this page are drawn in.',
   },
 ];
+
+/** The /3d-print skill, from the private utilities repo. Its README has the long version. */
+export const SKILL: {
+  title: string;
+  note: string;
+  rows: { run: string; what: string }[];
+}[] = [
+  {
+    title: 'use',
+    note: 'In Claude Code, from any folder.',
+    rows: [
+      {
+        run: '/3d-print a hook for my headphones',
+        what: 'Asks for the sizes it needs, then goes from a brief to a live preview.',
+      },
+      {
+        run: '/3d-print the lid is too tight',
+        what: 'Finds the cause, changes it, and says which parts to reprint.',
+      },
+      {
+        run: '/3d-print setup',
+        what: 'The printer, the fits and what is on the shelf right now.',
+      },
+    ],
+  },
+  {
+    title: 'configure',
+    note: 'After printing the test coupon, or coming home with something new.',
+    rows: [
+      {
+        run: 'p3d.py set slide=0.18',
+        what: 'Shows what a new clearance would change. Add --write to keep it.',
+      },
+      {
+        run: '/3d-print I bought M3 inserts',
+        what: 'Adds them to the stock list that every design starts from.',
+      },
+      {
+        run: '/3d-print the snap broke',
+        what: 'Fixes the part. If it is a new way to fail, it joins the list of what not to do.',
+      },
+    ],
+  },
+  {
+    title: 'install',
+    note: 'Once per computer, from the utilities folder.',
+    rows: [
+      {
+        run: 'ln -s "$PWD/3d-print" ~/.claude/skills/3d-print',
+        what: 'Links the skill, so there is only ever one copy.',
+      },
+      {
+        run: 'python3 3d-print/p3d.py doctor',
+        what: 'Says what is missing, and how to fix it.',
+      },
+    ],
+  },
+  {
+    title: 'update',
+    note: 'The skill knows where to look. The facts stay with the prints.',
+    rows: [
+      {
+        run: 'git pull',
+        what: 'In utilities, for the skill. It is a link, so that is all.',
+      },
+      {
+        run: './art sync',
+        what: 'In the prints folder, for the sizes, the stock and the lessons.',
+      },
+    ],
+  },
+];

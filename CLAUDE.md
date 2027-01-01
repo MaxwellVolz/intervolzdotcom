@@ -113,6 +113,9 @@ from the Workshop tile in `~/art`.
   with a dynamic `import()`, so nothing else on the site pays for it, and it
   stops drawing when scrolled out of view.
 - `/workshop/#<slug>` opens with that project on the bed.
+- **The `/3d-print` skill** has its own panel (`components/workshop/SkillGuide.tsx`, words in
+  `SKILL` in `lib/workshop.ts`). The skill is `3d-print/` in the private `utilities` repo; when
+  its commands change there, change them here.
 
 ### Workshop owner login
 
