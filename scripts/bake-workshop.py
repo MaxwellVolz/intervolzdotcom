@@ -220,6 +220,22 @@ sign = lambda folder: from_payload(folder, lambda k, p: {'headband': '#4a4a55', 
                                    skip={'fit_black', 'fit_yellow', 'fit_coil'}, refs=True)
 tower = lambda body, cap: lambda k, p: {'tower': body, 'cap': cap, 'roof': cap}.get(k, LED)
 
+def tack():
+    """The ghost on the bed, and the pin it goes on stood on its head beside it, so nothing starts in mid-air."""
+    tint = {'ghost': '#f4f2ea', 'pin': '#cfe3ee', 'needle': '#a9afb8', 'paint': '#1b1a1c'}
+    ps = {p['key']: p for p in payload('ghost_tack')['parts'] if p['key'] in tint}
+    mesh = {k: decode(p['mesh']) for k, p in ps.items()}
+    # the paint is a 0.06 mm skin, less than simplify() is allowed to move things: sweep it forward into a 0.4 mm slab
+    v, f = mesh['paint']
+    skin = m3.Manifold(m3.Mesh(vert_properties=v.astype(np.float32), tri_verts=f.astype(np.uint32)))
+    slab = m3.Manifold.batch_boolean([skin.translate((0, -0.04 * i, 0)) for i in range(9)], m3.OpType.Add).to_mesh()
+    mesh['paint'] = np.asarray(slab.vert_properties)[:, :3].astype(float), np.asarray(slab.tri_verts).astype(np.int64)
+    top = mesh['pin'][0][:, 2].max()
+    flip = lambda v: v * (1, -1, -1) + (24, 0, top)
+    return [(flip(v) if k in ('pin', 'needle') else v, f, Bought(tint[k]) if k != 'ghost' else tint[k], (0, 0, 0))
+            for k, (v, f) in mesh.items()]
+
+
 RECIPES = {
     'nesting-dudes': lambda: lineup('nesting_dudes', DUDES),
     'nesting-dudes-human': lambda: lineup('nesting_dudes_human', CLAY),
@@ -279,6 +295,7 @@ RECIPES = {
     'xolp-magnets': lambda: from_payload('xolpmagnets', lambda k, p: '#ff4d7e' if k == 'heart' else '#c9ccd3', skip={'stamp'}, refs=True,
                                          explode=lambda k: (0, 0, -14) if k == 'magnet' else (0, 0, 14)),
     'xolp-stamp': lambda: from_payload('xolpmagnets', '#c4a1f0', only={'stamp'}),
+    'ghost-tack': tack,
     'parts-kit': kit('hinge_pip', '#34d399'),
     'parts-kit-living-hinge': kit('hinge_living', '#5fb4f0'),
     'parts-kit-pin-hinge': kit('hinge_pin', '#ffd166'),

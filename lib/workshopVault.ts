@@ -25,6 +25,7 @@ export const FOLDERS: Record<string, string> = {
   'curb-club': 'nesting_crews/skate',
   'matchbook-press': 'matchbook_press',
   'bings-cigarettes': 'bings_cigarettes',
+  'ghost-tack': 'ghost_tack',
   'the-block': 'nesting_crews/block',
   transamerica: 'transamerica_ornament',
   'bings-sign-case': 'bings_cigarettes/sign_case',
