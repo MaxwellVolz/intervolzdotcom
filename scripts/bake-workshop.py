@@ -220,14 +220,16 @@ sign = lambda folder: from_payload(folder, lambda k, p: {'headband': '#4a4a55', 
                                    skip={'fit_black', 'fit_yellow', 'fit_coil'}, refs=True)
 tower = lambda body, cap: lambda k, p: {'tower': body, 'cap': cap, 'roof': cap}.get(k, LED)
 
-def tack():
-    """The ghost on the bed, turned to face the camera, and the pin it goes on stood on its head beside it, so nothing
+def tack(folder='.', stand=True):
+    """The ghost stood up (it prints on its back, which hides the face) and turned to the camera, and the pin it goes on stood on its head beside it, so nothing
     starts in mid-air. One filament, and a mid-tone: the page casts no shadows, and a pale ghost loses its face."""
     tint = {'pin': '#cfe3ee', 'needle': '#a9afb8'}
-    mesh = {p['key']: decode(p['mesh']) for p in payload('ghost_tack')['parts']}
+    mesh = {p['key']: decode(p['mesh']) for p in payload(f'ghost_tack/{folder}')['parts']}
+    v, f = mesh['ghost']
+    if stand: v = np.column_stack([v[:, 0], 9 - v[:, 2], v[:, 1]])
     top = mesh['pin'][0][:, 2].max()
-    return turned([(*mesh['ghost'], '#e0763a', (0, 0, 0))], 28) + [
-        (mesh[k][0] * (1, -1, -1) + (24, 0, top), mesh[k][1], Bought(c), (0, 0, 0)) for k, c in tint.items()]
+    return turned([(v, f, '#e0763a', (0, 0, 0))], 28) + [
+        (mesh[k][0] * (1, -1, -1) + (26, 0, top), mesh[k][1], Bought(c), (0, 0, 0)) for k, c in tint.items()]
 
 
 RECIPES = {
@@ -290,6 +292,7 @@ RECIPES = {
                                          explode=lambda k: (0, 0, -14) if k == 'magnet' else (0, 0, 14)),
     'xolp-stamp': lambda: from_payload('xolpmagnets', '#c4a1f0', only={'stamp'}),
     'ghost-tack': tack,
+    'ghost-tack-v1': lambda: tack('v1', stand=False),
     'parts-kit': kit('hinge_pip', '#34d399'),
     'parts-kit-living-hinge': kit('hinge_living', '#5fb4f0'),
     'parts-kit-pin-hinge': kit('hinge_pin', '#ffd166'),
