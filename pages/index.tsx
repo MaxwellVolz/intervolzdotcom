@@ -124,6 +124,11 @@ const ZONES: Zone[] = [
         label: 'Machinedrumian',
       },
       {
+        url: '/emdash-observer/',
+        preview: '/games/emdash_preview.webp',
+        label: 'Em Dash Observer',
+      },
+      {
         url: '/sollewitt',
         preview: '/games/sol_preview.webp',
         label: 'Sol LeWitt',
