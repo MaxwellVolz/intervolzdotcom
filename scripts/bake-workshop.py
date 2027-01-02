@@ -221,19 +221,13 @@ sign = lambda folder: from_payload(folder, lambda k, p: {'headband': '#4a4a55', 
 tower = lambda body, cap: lambda k, p: {'tower': body, 'cap': cap, 'roof': cap}.get(k, LED)
 
 def tack():
-    """The ghost on the bed, and the pin it goes on stood on its head beside it, so nothing starts in mid-air."""
-    tint = {'ghost': '#f4f2ea', 'pin': '#cfe3ee', 'needle': '#a9afb8', 'paint': '#1b1a1c'}
-    ps = {p['key']: p for p in payload('ghost_tack')['parts'] if p['key'] in tint}
-    mesh = {k: decode(p['mesh']) for k, p in ps.items()}
-    # the paint is a 0.06 mm skin, less than simplify() is allowed to move things: sweep it forward into a 0.4 mm slab
-    v, f = mesh['paint']
-    skin = m3.Manifold(m3.Mesh(vert_properties=v.astype(np.float32), tri_verts=f.astype(np.uint32)))
-    slab = m3.Manifold.batch_boolean([skin.translate((0, -0.04 * i, 0)) for i in range(9)], m3.OpType.Add).to_mesh()
-    mesh['paint'] = np.asarray(slab.vert_properties)[:, :3].astype(float), np.asarray(slab.tri_verts).astype(np.int64)
+    """The ghost on the bed, turned to face the camera, and the pin it goes on stood on its head beside it, so nothing
+    starts in mid-air. One filament, and a mid-tone: the page casts no shadows, and a pale ghost loses its face."""
+    tint = {'pin': '#cfe3ee', 'needle': '#a9afb8'}
+    mesh = {p['key']: decode(p['mesh']) for p in payload('ghost_tack')['parts']}
     top = mesh['pin'][0][:, 2].max()
-    flip = lambda v: v * (1, -1, -1) + (24, 0, top)
-    return [(flip(v) if k in ('pin', 'needle') else v, f, Bought(tint[k]) if k != 'ghost' else tint[k], (0, 0, 0))
-            for k, (v, f) in mesh.items()]
+    return turned([(*mesh['ghost'], '#e0763a', (0, 0, 0))], 28) + [
+        (mesh[k][0] * (1, -1, -1) + (24, 0, top), mesh[k][1], Bought(c), (0, 0, 0)) for k, c in tint.items()]
 
 
 RECIPES = {
