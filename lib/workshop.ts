@@ -234,9 +234,23 @@ export const PROJECTS: Project[] = [
     title: 'Ghost Tack',
     group: 'desk',
     blurb:
-      "Mr. Bing's ghost, glasses and moustache included, as a soft cover for a push pin, all in one colour. Four rubbery fingers inside close under the pin's head.",
+      "Mr. Bing's ghost, glasses and moustache included, as a soft cover for a push pin, all in one colour. The pin snaps into his flat back, so he looks out from the board.",
     material: 'TPU + push pin',
     status: 'not printed yet',
+    lesson:
+      'In v1 the pin went up through the hem, so on a wall he would have pointed the top of his head at you.',
+    versions: [
+      {
+        slug: 'ghost-tack',
+        name: 'v2',
+        note: 'Pin in the back. Faces the room.',
+      },
+      {
+        slug: 'ghost-tack-v1',
+        name: 'v1',
+        note: 'Pin through the hem. Better on a desk than a wall.',
+      },
+    ],
   },
   {
     slug: 'the-block',
