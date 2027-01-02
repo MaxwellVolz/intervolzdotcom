@@ -230,6 +230,15 @@ export const PROJECTS: Project[] = [
     ],
   },
   {
+    slug: 'ghost-tack',
+    title: 'Ghost Tack',
+    group: 'desk',
+    blurb:
+      "Mr. Bing's ghost, glasses and moustache included, as a soft cover for a push pin, all in one colour. Four rubbery fingers inside close under the pin's head.",
+    material: 'TPU + push pin',
+    status: 'not printed yet',
+  },
+  {
     slug: 'the-block',
     title: 'The Block',
     group: 'toys',
